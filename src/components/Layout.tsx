@@ -146,6 +146,7 @@ export default function Layout() {
                   <span className="muted">{user.email}</span>
                   <span className="muted">{roleLabel} at {company.name}</span>
                 </div>
+                <a className="menu-link" href={APK_URL} target="_blank" rel="noreferrer">Get the Android app</a>
                 <button onClick={() => { setMenu(false); nav('/reset-password') }}>Change password</button>
                 <button onClick={() => api.signOut()}>Sign out</button>
               </div>
@@ -192,6 +193,8 @@ export default function Layout() {
     </div>
   )
 }
+
+export const APK_URL = 'https://github.com/atifasghar9/bhulan-app/releases/download/android-latest/bhulan-erp.apk'
 
 export function LangSwitch() {
   return (

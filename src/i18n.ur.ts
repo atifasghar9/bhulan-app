@@ -997,4 +997,5 @@ export const UR: Record<string, string> = {
   "Change": "بقایا واپسی",
   "Clear cart": "بل صاف کریں",
   "Easypaisa / JazzCash": "ایزی پیسہ / جاز کیش",
+  "Get the Android app": "اینڈرائیڈ ایپ حاصل کریں",
 }

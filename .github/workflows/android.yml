@@ -1,0 +1,59 @@
+# Builds the Bhulan ERP Android app (APK) and publishes it at a fixed download link:
+# https://github.com/atifasghar9/bhulan-app/releases/download/android-latest/bhulan-erp.apk
+# The app opens app.bhulanerp.com, so website updates reach the app without reinstalling.
+name: Android app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['capacitor.config.json', 'assets/**', '.github/workflows/android.yml', 'package.json']
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install and build web app
+        run: |
+          npm ci
+          npm run build
+      - name: Create Android project
+        run: |
+          npx cap add android
+          npx --yes @capacitor/assets@4 generate --android --iconBackgroundColor '#0B2033' --splashBackgroundColor '#0B2033'
+          # Camera (QR / barcode scanning) and location (attendance check-in)
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />#' android/app/src/main/AndroidManifest.xml
+          npx cap sync android
+      - name: Build APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../bhulan-erp.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bhulan-erp-apk
+          path: bhulan-erp.apk
+      - name: Publish download link
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: Bhulan ERP Android app (latest)
+          body: |
+            Install on Android: download bhulan-erp.apk on the phone, open it, and allow "Install unknown apps" when asked.
+            The app opens app.bhulanerp.com (sign in, or tap Try the demo).
+          files: bhulan-erp.apk
+          make_latest: true
+          prerelease: false

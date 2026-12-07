@@ -606,3 +606,4 @@ html[dir="rtl"] .kpi-value, html[dir="rtl"] .big { font-family: Montserrat, Inte
 html[dir="rtl"] .kpi::before { inset: 0 0 0 auto; }
 .user-menu { display: flex; align-items: center; }
 .auth-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; } .auth-top .auth-logo-sm { margin: 0; }
+.menu-link { display: block; padding: 9px 10px; border-radius: 8px; color: var(--green); text-decoration: none; font-weight: 600; } .menu-link:hover { background: var(--off); }
