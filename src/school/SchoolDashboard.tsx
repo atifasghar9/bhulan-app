@@ -1,3 +1,4 @@
+import { greet } from '../i18n'
 import { Link } from 'react-router-dom'
 import { pkr } from '../lib/format'
 import { useCompany } from '../lib/session'
@@ -38,7 +39,7 @@ export default function SchoolDashboard() {
 
   return (
     <>
-      <PageHead title={`Assalam o Alaikum${user.fullName ? ', ' + user.fullName.split(' ')[0] : ''}`}
+      <PageHead title={greet(user.fullName)}
         sub={`${company.name} · ${new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}`}
         actions={<><Link to="/attendance" className="btn btn-ghost">Mark attendance</Link><Link to="/fees?tab=collect" className="btn btn-primary">Receive fee</Link></>} />
       <div className="kpis">

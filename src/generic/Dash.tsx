@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useCompany } from '../lib/session'
 import { PageHead } from '../components/ui'
-import { tr } from '../i18n'
+import { tr, greet } from '../i18n'
 import type { Kpi } from './types'
 
 export function Kpis({ items }: { items: Kpi[] }) {
@@ -19,7 +19,7 @@ export function Kpis({ items }: { items: Kpi[] }) {
 
 export function Hello({ actions }: { actions?: ReactNode }) {
   const { company, user } = useCompany()
-  return <PageHead title={`${tr('Assalam o Alaikum')}${user.fullName ? ', ' + user.fullName.split(' ')[0] : ''}`}
+  return <PageHead title={greet(user.fullName)}
     sub={`${company.name} · ${new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}`} actions={actions} />
 }
 

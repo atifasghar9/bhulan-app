@@ -70,3 +70,10 @@ export function applyLang() {
   }
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start)
 }
+
+/** "Assalam o Alaikum, Kamran" in the current language. */
+export function greet(fullName?: string | null): string {
+  const first = fullName ? fullName.split(' ')[0] : ''
+  if (lang === 'ur') return first ? `السلام علیکم، ${first}` : 'السلام علیکم'
+  return first ? `Assalam o Alaikum, ${first}` : 'Assalam o Alaikum'
+}

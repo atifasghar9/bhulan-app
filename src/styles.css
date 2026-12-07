@@ -607,3 +607,20 @@ html[dir="rtl"] .kpi::before { inset: 0 0 0 auto; }
 .user-menu { display: flex; align-items: center; }
 .auth-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; } .auth-top .auth-logo-sm { margin: 0; }
 .menu-link { display: block; padding: 9px 10px; border-radius: 8px; color: var(--green); text-decoration: none; font-weight: 600; } .menu-link:hover { background: var(--off); }
+
+/* Phone header: logo, company name and language button must never overlap */
+.topbar-company { min-width: 0; flex: 1 1 auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.user-menu { flex: 0 0 auto; }
+@media (max-width: 760px) {
+  .topbar { gap: 8px; padding: 0 10px; }
+  .topbar-logo { height: 24px; flex: 0 0 auto; }
+  .lang-switch { margin-inline-end: 6px; }
+  .lang-switch button.on { display: none; }
+  .lang-switch button { padding: 4px 10px; color: var(--navy); font-weight: 600; }
+  html[dir="rtl"] .topbar-company { font-size: 12px; }
+  html[dir="rtl"] .bottom-nav a, html[dir="rtl"] .bottom-nav button { font-size: 11px; line-height: 1.5; gap: 0; }
+  html[dir="rtl"] .bottom-nav { padding-top: 4px; }
+  html[dir="rtl"] h1 { font-size: 19px; line-height: 1.9; }
+  html[dir="rtl"] .page-head p, html[dir="rtl"] .muted { line-height: 1.9; }
+}
+.lang-switch button[lang="ur"] { font-family: 'Noto Nastaliq Urdu', sans-serif; line-height: 1.2; }
