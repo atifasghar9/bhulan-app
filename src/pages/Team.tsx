@@ -4,7 +4,7 @@ import { errMsg, fmtDate, initials } from '../lib/format'
 import { useCompany } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
 import { ROLES, can, type Role } from '../lib/types'
-import { Alert, Badge, Field, PageHead, Spinner } from '../components/ui'
+import { Alert, Badge, ConfirmButton, Field, PageHead, Spinner } from '../components/ui'
 
 export default function Team() {
   const { company, role, user } = useCompany()
@@ -71,7 +71,7 @@ export default function Team() {
                       </td>
                       <td className="num">
                         {editable && (
-                          <button className="btn btn-sm btn-danger-ghost" onClick={() => confirm(`Remove ${m.full_name || m.email} from ${company.name}?`) && act(() => api.removeMember(company.id, m.user_id))}>Remove</button>
+                          <ConfirmButton className="btn btn-sm btn-danger-ghost" label="Remove" confirmLabel="Sure? Click again" onConfirm={() => act(() => api.removeMember(company.id, m.user_id))} />
                         )}
                       </td>
                     </tr>

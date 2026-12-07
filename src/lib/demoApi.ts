@@ -97,7 +97,7 @@ function save(db: Db) {
 const wait = () => new Promise((r) => setTimeout(r, 120))
 
 export function resetDemo() {
-  localStorage.removeItem(KEY)
+  try { localStorage.removeItem(KEY) } catch { /* ignore */ }
 }
 
 export function demoApi(): Api {

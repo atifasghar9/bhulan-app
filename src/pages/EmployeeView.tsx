@@ -6,7 +6,7 @@ import { errMsg, fmtDate, initials, pkr } from '../lib/format'
 import { useCompany } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
 import { EMPLOYMENT_TYPES, can } from '../lib/types'
-import { Alert, CnicBadge, PageHead, Spinner } from '../components/ui'
+import { Alert, CnicBadge, ConfirmButton, PageHead, Spinner } from '../components/ui'
 import { StatusBadge } from './Employees'
 
 export default function EmployeeView() {
@@ -26,7 +26,6 @@ export default function EmployeeView() {
   )
 
   async function remove() {
-    if (!confirm(`Delete ${e!.full_name}? This cannot be undone. To keep history, set the status to Resigned instead.`)) return
     try { await api.deleteEmployee(e!.id); nav('/employees') } catch (er) { setErr(errMsg(er)) }
   }
 
@@ -37,7 +36,7 @@ export default function EmployeeView() {
         title={e.full_name}
         sub={<>{e.employee_code || 'No code'} · {e.designation || 'No designation'} · <StatusBadge s={e.status} /></>}
         actions={<>
-          {can.deleteEmployees(role) && <button className="btn btn-danger-ghost" onClick={remove}>Delete</button>}
+          {can.deleteEmployees(role) && <ConfirmButton label="Delete" confirmLabel="Delete for good? Click again" onConfirm={remove} />}
           {can.editEmployees(role) && <Link className="btn btn-primary" to={`/employees/${e.id}/edit`}>Edit</Link>}
         </>}
       />

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { cnicExpiry } from '../lib/cnic'
 
@@ -50,5 +51,22 @@ export function PageHead({ title, sub, actions }: { title: string; sub?: ReactNo
       </div>
       {actions && <div className="page-actions">{actions}</div>}
     </div>
+  )
+}
+
+/** Two-step button: first click asks, second click within 4 seconds does it. Works where confirm() is blocked. */
+export function ConfirmButton({ label, confirmLabel = 'Click again to confirm', onConfirm, className = 'btn btn-danger-ghost' }: {
+  label: string; confirmLabel?: string; onConfirm: () => void; className?: string
+}) {
+  const [armed, setArmed] = useState(false)
+  useEffect(() => {
+    if (!armed) return
+    const t = setTimeout(() => setArmed(false), 4000)
+    return () => clearTimeout(t)
+  }, [armed])
+  return (
+    <button type="button" className={className + (armed ? ' armed' : '')} onClick={() => (armed ? (setArmed(false), onConfirm()) : setArmed(true))}>
+      {armed ? confirmLabel : label}
+    </button>
   )
 }

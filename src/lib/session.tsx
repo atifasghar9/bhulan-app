@@ -19,7 +19,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
   const [user, setUser] = useState<AppUser | null>(null)
   const [memberships, setMemberships] = useState<Membership[]>([])
-  const [selected, setSelected] = useState<string | null>(() => localStorage.getItem(SEL))
+  const [selected, setSelected] = useState<string | null>(() => { try { return localStorage.getItem(SEL) } catch { return null } })
 
   const loadFor = useCallback(async (u: AppUser | null) => {
     setUser(u)
@@ -60,7 +60,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     memberships,
     company: current?.company ?? null,
     role: current?.role ?? null,
-    selectCompany: (id) => { localStorage.setItem(SEL, id); setSelected(id) },
+    selectCompany: (id) => { try { localStorage.setItem(SEL, id) } catch { /* ignore */ } setSelected(id) },
     refresh: async () => setMemberships(await api.myCompanies()),
   }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

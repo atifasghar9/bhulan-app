@@ -294,3 +294,4 @@ a.kpi:hover { border-color: #c5d3c9; }
 @media (max-width: 760px) {
   .table td.hide-sm { display: none; }
 }
+.btn.armed { background: var(--red); color: #fff; border-color: var(--red); }
