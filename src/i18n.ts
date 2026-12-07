@@ -16,7 +16,57 @@ export function setLang(l: Lang) {
   location.reload()
 }
 
+// Text such as "+ New lead" or "Next ›": translate the words, keep the symbols around them.
+const EDGE = /^([\s+\-–•·›‹:*]*)(.*?)([\s+\-–•·›‹:*?]*)$/s
+function trText(s: string): string | null {
+  const k = s.trim()
+  if (UR[k]) return s.replace(k, UR[k])
+  const m = EDGE.exec(s)
+  if (!m || !m[2]) return null
+  const hit = UR[m[2]]
+  return hit ? m[1] + hit + m[3] : null
+}
+
+const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'CODE', 'PRE'])
+const ATTRS = ['placeholder', 'aria-label', 'title']
+
+function walk(root: Node) {
+  if (root.nodeType === Node.TEXT_NODE) {
+    const p = root.parentElement
+    if (!p || SKIP.has(p.tagName) || p.closest('[translate="no"]')) return
+    const t = trText(root.nodeValue ?? '')
+    if (t !== null && t !== root.nodeValue) root.nodeValue = t
+    return
+  }
+  if (root.nodeType !== Node.ELEMENT_NODE) return
+  const el = root as Element
+  if (SKIP.has(el.tagName) && el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA') return
+  for (const a of ATTRS) {
+    const v = el.getAttribute(a)
+    if (v) { const t = trText(v); if (t !== null && t !== v) el.setAttribute(a, t) }
+  }
+  if (el.closest('[translate="no"]')) return
+  for (const c of Array.from(el.childNodes)) walk(c)
+}
+
+/** Sets the page direction and, in Urdu, translates every known English string on screen as React renders it. */
 export function applyLang() {
   document.documentElement.lang = lang
   document.documentElement.dir = lang === 'ur' ? 'rtl' : 'ltr'
+  if (lang !== 'ur') return
+  const link = document.createElement('link')
+  link.rel = 'stylesheet'
+  link.href = 'https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;600;700&display=swap'
+  document.head.appendChild(link)
+  const start = () => {
+    walk(document.body)
+    new MutationObserver((list) => {
+      for (const m of list) {
+        if (m.type === 'characterData') walk(m.target)
+        else if (m.type === 'attributes') walk(m.target)
+        else m.addedNodes.forEach(walk)
+      }
+    }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS })
+  }
+  if (document.body) start(); else document.addEventListener('DOMContentLoaded', start)
 }

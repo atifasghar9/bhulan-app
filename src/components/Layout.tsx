@@ -1,4 +1,4 @@
-import { tr } from '../i18n'
+import { lang, setLang, tr } from '../i18n'
 import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { api, exitDemo, liveAvailable } from '../lib/api'
@@ -135,6 +135,7 @@ export default function Layout() {
           <img className="topbar-logo" src="./logo.png" alt="Bhulan ERP" />
           <span className="topbar-company">{company.name}</span>
           <div className="user-menu">
+            <LangSwitch />
             <button className="avatar" onClick={() => setMenu((m) => !m)} aria-label="Account menu">
               {initials(user.fullName || user.email)}
             </button>
@@ -188,6 +189,15 @@ export default function Layout() {
           </div>
         </div>
       )}
+    </div>
+  )
+}
+
+export function LangSwitch() {
+  return (
+    <div className="lang-switch" translate="no">
+      <button className={lang === 'en' ? 'on' : ''} onClick={() => lang !== 'en' && setLang('en')}>English</button>
+      <button className={lang === 'ur' ? 'on' : ''} onClick={() => lang !== 'ur' && setLang('ur')} lang="ur">اردو</button>
     </div>
   )
 }
