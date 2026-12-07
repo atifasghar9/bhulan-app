@@ -1,0 +1,204 @@
+import type { Api } from './api'
+import type { AppUser, Company, Employee, Invite, Member, Membership } from './types'
+
+/**
+ * Demo version: no server. Data lives in this browser only (localStorage),
+ * so anyone can click through the app without an account.
+ */
+
+interface Db {
+  user: AppUser | null
+  companies: Company[]
+  members: Member[]
+  invites: Invite[]
+  employees: Employee[]
+}
+
+const KEY = 'bhulan-demo-v1'
+const DEMO_USER: AppUser = { id: 'demo-user', email: 'demo@bhulanerp.com', fullName: 'Atif Iqbal' }
+
+const uid = () =>
+  (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36))
+
+function isoIn(days: number): string {
+  const d = new Date()
+  d.setDate(d.getDate() + days)
+  return d.toISOString().slice(0, 10)
+}
+
+function seed(): Db {
+  const cid = 'demo-company'
+  const company: Company = {
+    id: cid, name: 'Al-Noor Poultry Farms', industry: 'Poultry farming', city: 'Lahore',
+    phone: '+92 42 3500 0000', ntn: '1234567-8', address: 'Raiwind Road, Lahore', currency: 'PKR',
+  }
+  type S = [string, string, string, string, string, number, number | null, string, Employee['employment_type'], Employee['gender']]
+  // name, father, department, designation, site, salary, cnic expiry (days from today), city, type, gender
+  const people: S[] = [
+    ['Muhammad Bilal', 'Abdul Rasheed', 'Management', 'Farm Manager', 'Raiwind Farm', 185000, 820, 'Lahore', 'permanent', 'male'],
+    ['Ayesha Siddiqui', 'Tariq Siddiqui', 'Accounts', 'Accountant', 'Head Office', 120000, 12, 'Lahore', 'permanent', 'female'],
+    ['Ghulam Mustafa', 'Allah Ditta', 'Production', 'Shed Supervisor', 'Raiwind Farm', 65000, -9, 'Kasur', 'permanent', 'male'],
+    ['Imran Khan Niazi', 'Ikramullah', 'Production', 'Shed Supervisor', 'Pattoki Farm', 62000, 47, 'Pattoki', 'permanent', 'male'],
+    ['Shazia Parveen', 'Muhammad Akram', 'HR & Admin', 'HR Officer', 'Head Office', 90000, 400, 'Lahore', 'permanent', 'female'],
+    ['Rana Asif', 'Rana Ghulam', 'Production', 'Feed Mixer Operator', 'Raiwind Farm', 42000, 5, 'Kasur', 'contract', 'male'],
+    ['Naveed Ahmed', 'Bashir Ahmed', 'Veterinary', 'Veterinary Doctor', 'Pattoki Farm', 150000, 1500, 'Okara', 'permanent', 'male'],
+    ['Zahid Hussain', 'Manzoor Hussain', 'Production', 'Farm Worker', 'Raiwind Farm', 37000, 70, 'Kasur', 'daily_wage', 'male'],
+    ['Sajid Ali', 'Liaquat Ali', 'Production', 'Farm Worker', 'Pattoki Farm', 37000, -40, 'Pattoki', 'daily_wage', 'male'],
+    ['Usman Ghani', 'Abdul Ghani', 'Sales', 'Sales Officer', 'Head Office', 80000, 960, 'Lahore', 'permanent', 'male'],
+    ['Farhan Javed', 'Javed Iqbal', 'Logistics', 'Driver', 'Raiwind Farm', 45000, 25, 'Lahore', 'contract', 'male'],
+    ['Nadia Bibi', 'Ghulam Rasool', 'Production', 'Egg Grading Staff', 'Pattoki Farm', 37000, null, 'Pattoki', 'probation', 'female'],
+    ['Kashif Mehmood', 'Mehmood Akhtar', 'Security', 'Security Guard', 'Raiwind Farm', 38000, 210, 'Kasur', 'contract', 'male'],
+    ['Hira Fatima', 'Fazal Karim', 'Accounts', 'Junior Accountant', 'Head Office', 70000, 640, 'Lahore', 'permanent', 'female'],
+  ]
+  const employees: Employee[] = people.map((p, i) => {
+    const n = String(i + 1).padStart(3, '0')
+    const cnicBase = `35${(201 + i * 7) % 1000}`.padEnd(5, '0').slice(0, 5)
+    return {
+      id: `demo-emp-${n}`, company_id: cid, employee_code: `ANP-${n}`,
+      full_name: p[0], father_name: p[1], department: p[2], designation: p[3], site: p[4],
+      basic_salary: p[5], cnic: `${cnicBase}-${String(4519870 + i * 1371).slice(0, 7)}-${(i * 3 + 1) % 10}`,
+      cnic_expiry: p[6] == null ? null : isoIn(p[6]), city: p[7], employment_type: p[8], gender: p[9],
+      phone: `0300-${String(4100000 + i * 23117).slice(0, 7)}`,
+      joining_date: isoIn(-(120 + i * 97)), date_of_birth: isoIn(-(365 * (24 + (i % 15)) + i * 11)),
+      status: i === 7 ? 'on_leave' : 'active', bank_name: i % 3 === 0 ? 'Meezan Bank' : i % 3 === 1 ? 'HBL' : 'Bank Alfalah',
+      bank_account: `PK${String(36 + i)}MEZN000${String(1234567890 + i * 1111).slice(0, 10)}`,
+      eobi_number: p[8] === 'daily_wage' ? null : `EOBI-${String(780000 + i * 431)}`,
+      social_security_number: p[5] <= 60000 ? `PESSI-${String(551000 + i * 97)}` : null,
+      email: null, address: null, marital_status: null, emergency_contact: null, notes: null,
+    }
+  })
+  return {
+    user: null,
+    companies: [company],
+    members: [
+      { company_id: cid, user_id: DEMO_USER.id, role: 'owner', full_name: DEMO_USER.fullName, email: DEMO_USER.email },
+      { company_id: cid, user_id: 'demo-u2', role: 'hr', full_name: 'Shazia Parveen', email: 'shazia@alnoorfarms.pk' },
+      { company_id: cid, user_id: 'demo-u3', role: 'manager', full_name: 'Muhammad Bilal', email: 'bilal@alnoorfarms.pk' },
+    ],
+    invites: [{ id: uid(), company_id: cid, email: 'usman@alnoorfarms.pk', role: 'employee', created_at: new Date().toISOString() }],
+    employees,
+  }
+}
+
+function load(): Db {
+  try {
+    const raw = localStorage.getItem(KEY)
+    if (raw) return JSON.parse(raw) as Db
+  } catch { /* ignore */ }
+  const db = seed()
+  save(db)
+  return db
+}
+
+function save(db: Db) {
+  try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* storage full or blocked */ }
+}
+
+const wait = () => new Promise((r) => setTimeout(r, 120))
+
+export function resetDemo() {
+  localStorage.removeItem(KEY)
+}
+
+export function demoApi(): Api {
+  let db = load()
+  const listeners = new Set<(u: AppUser | null) => void>()
+  const commit = () => save(db)
+  const emit = () => listeners.forEach((l) => l(db.user))
+  const myRole = (cid: string) => db.members.find((m) => m.company_id === cid && m.user_id === db.user?.id)?.role
+
+  return {
+    mode: 'demo',
+    async getUser() { return db.user },
+    onAuthChange(cb) { listeners.add(cb); return () => listeners.delete(cb) },
+    async signUp(email, _password, fullName) {
+      await wait()
+      db.user = { id: DEMO_USER.id, email, fullName }
+      commit(); emit()
+      return { needsConfirm: false }
+    },
+    async signIn(email) {
+      await wait()
+      db = load()
+      db.user = { ...DEMO_USER, email: email || DEMO_USER.email }
+      commit(); emit()
+    },
+    async signOut() { db.user = null; commit(); emit() },
+    async resetPassword() { await wait() },
+    async updatePassword() { await wait() },
+
+    async myCompanies() {
+      const u = db.user
+      if (!u) return []
+      return db.members
+        .filter((m) => m.user_id === u.id)
+        .map((m) => ({ role: m.role, company: db.companies.find((c) => c.id === m.company_id)! }))
+        .filter((m): m is Membership => !!m.company)
+    },
+    async acceptInvites() { return 0 },
+    async createCompany(i) {
+      await wait()
+      const id = uid()
+      db.companies.push({ id, name: i.name, industry: i.industry, city: i.city, currency: 'PKR' })
+      db.members.push({ company_id: id, user_id: db.user!.id, role: 'owner', full_name: i.fullName, email: db.user!.email })
+      commit()
+      return id
+    },
+    async updateCompany(id, patch) {
+      await wait()
+      db.companies = db.companies.map((c) => (c.id === id ? { ...c, ...patch, id } : c))
+      commit()
+    },
+
+    async listMembers(cid) { return db.members.filter((m) => m.company_id === cid) },
+    async updateMemberRole(cid, userId, role) {
+      await wait()
+      const me = myRole(cid)
+      const target = db.members.find((m) => m.company_id === cid && m.user_id === userId)
+      if (!target || userId === db.user?.id || (me !== 'owner' && (target.role === 'owner' || role === 'owner')))
+        throw new Error('You are not allowed to change this person’s role.')
+      target.role = role
+      commit()
+    },
+    async removeMember(cid, userId) {
+      await wait()
+      if (userId === db.user?.id) throw new Error('You cannot remove yourself.')
+      db.members = db.members.filter((m) => !(m.company_id === cid && m.user_id === userId))
+      commit()
+    },
+    async listInvites(cid) { return db.invites.filter((i) => i.company_id === cid && !i.accepted_at) },
+    async createInvite(cid, email, role) {
+      await wait()
+      const e = email.trim().toLowerCase()
+      if (db.invites.some((i) => i.company_id === cid && i.email === e)) throw new Error('This email is already invited.')
+      db.invites.push({ id: uid(), company_id: cid, email: e, role, created_at: new Date().toISOString() })
+      commit()
+    },
+    async deleteInvite(id) { db.invites = db.invites.filter((i) => i.id !== id); commit() },
+
+    async listEmployees(cid) {
+      return db.employees.filter((e) => e.company_id === cid).sort((a, b) => a.full_name.localeCompare(b.full_name))
+    },
+    async getEmployee(id) { return db.employees.find((e) => e.id === id) ?? null },
+    async saveEmployee(cid, input) {
+      await wait()
+      const clash = (k: 'cnic' | 'employee_code') =>
+        input[k] && db.employees.some((e) => e.company_id === cid && e.id !== input.id && e[k] === input[k])
+      if (clash('cnic')) throw new Error('Another employee already has this CNIC.')
+      if (clash('employee_code')) throw new Error('Another employee already has this employee code.')
+      const now = new Date().toISOString()
+      const cleaned = Object.fromEntries(Object.entries(input).map(([k, v]) => [k, v === '' ? null : v])) as typeof input
+      if (input.id) {
+        const i = db.employees.findIndex((e) => e.id === input.id)
+        db.employees[i] = { ...db.employees[i], ...cleaned, id: input.id, company_id: cid, updated_at: now }
+        commit()
+        return db.employees[i]
+      }
+      const e: Employee = { ...cleaned, id: uid(), company_id: cid, created_at: now, updated_at: now }
+      db.employees.push(e)
+      commit()
+      return e
+    },
+    async deleteEmployee(id) { db.employees = db.employees.filter((e) => e.id !== id); commit() },
+  }
+}
