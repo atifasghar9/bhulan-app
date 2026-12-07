@@ -30,6 +30,12 @@ export const UNIQUE: Record<string, string[][]> = {
   fee_invoices: [['student_id', 'month', 'title']],
   exam_marks: [['exam_id', 'student_id', 'subject_id']],
   staff_attendance: [['employee_id', 'date']],
+  poultry_sheds: [['farm_name', 'name']],
+  poultry_flocks: [['code']],
+  store_items: [['name']],
+  flock_daily: [['flock_id', 'date']],
+  store_moves: [['daily_id']],
+  salary_payments: [['employee_id', 'month']],
 }
 
 export function matches(r: Record<string, unknown>, q?: Query): boolean {

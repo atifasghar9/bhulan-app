@@ -2,6 +2,7 @@ import type { Api } from './api'
 import type { AppUser, Company, Employee, Invite, Member, Membership } from './types'
 import { UNIQUE, matches, type Row, type Tables } from './tables'
 import { seedSchool } from './demoSchool'
+import { seedPoultry } from './demoPoultry'
 
 /**
  * Demo version: no server. Data lives in this browser only (localStorage),
@@ -17,7 +18,7 @@ interface Db {
   tables: Record<string, Row[]>
 }
 
-const KEY = 'bhulan-demo-v4'
+const KEY = 'bhulan-demo-v7'
 const DEMO_USER: AppUser = { id: 'demo-user', email: 'demo@bhulanerp.com', fullName: 'Atif Iqbal' }
 
 export const uid = () =>
@@ -82,7 +83,7 @@ function seed(): Db {
     ],
     invites: [{ id: uid(), company_id: cid, email: 'usman@alnoorfarms.pk', role: 'employee', created_at: new Date().toISOString() }],
     employees: [...school.employees, ...employees],
-    tables: school.tables,
+    tables: mergeTables(school.tables, seedPoultry(cid, employees)),
   }
 }
 
@@ -101,6 +102,12 @@ function save(db: Db) {
 }
 
 const wait = () => new Promise((r) => setTimeout(r, 120))
+
+function mergeTables(a: Record<string, Row[]>, b: Record<string, Row[]>) {
+  const out = { ...a }
+  for (const [k, v] of Object.entries(b)) out[k] = [...(out[k] ?? []), ...v]
+  return out
+}
 
 export function resetDemo() {
   try { localStorage.removeItem(KEY) } catch { /* ignore */ }
@@ -232,6 +239,12 @@ export function demoApi(): Api {
       return { name: emp.full_name, distance: dist, check_in: (rec.check_in as string) ?? null, check_out: (rec.check_out as string) ?? null }
     },
 
+    async myEmployee(cid) {
+      const emp = db.employees.find((e) => e.company_id === cid && (e as Employee & { user_id?: string }).user_id === db.user?.id)
+        ?? db.employees.find((e) => e.company_id === cid && e.email?.toLowerCase() === db.user?.email.toLowerCase())
+      return emp ? { id: emp.id, full_name: emp.full_name, basic_salary: emp.basic_salary ?? null } : null
+    },
+
     t: demoTables(() => db, commit),
   }
 }
@@ -317,6 +330,11 @@ function cascade(db: Db, table: string, ids: string[]) {
   }
   if (table === 'students') ['student_attendance', 'fee_invoices', 'fee_payments', 'exam_marks'].forEach((t) => drop(t, 'student_id'))
   if (table === 'exams') drop('exam_marks', 'exam_id')
-  if (table === 'employees') drop('staff_attendance', 'employee_id')
+  if (table === 'employees') ['staff_attendance', 'salary_payments', 'staff_loans'].forEach((t) => drop(t, 'employee_id'))
+  if (table === 'poultry_flocks') ['flock_daily', 'flock_health'].forEach((t) => drop(t, 'flock_id'))
+  if (table === 'flock_daily') drop('store_moves', 'daily_id')
+  if (table === 'store_items') drop('store_moves', 'item_id')
   if (table === 'class_subjects') drop('exam_marks', 'subject_id')
+  if (table === 'staff_loans') drop('loan_repayments', 'loan_id')
+  if (table === 'salary_payments') drop('loan_repayments', 'salary_payment_id')
 }
