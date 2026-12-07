@@ -10,6 +10,24 @@ import EmployeeView from './pages/EmployeeView'
 import Team from './pages/Team'
 import Settings from './pages/Settings'
 import { Spinner } from './components/ui'
+import Expenses from './pages/Expenses'
+import Classes from './school/Classes'
+import Students from './school/Students'
+import StudentForm from './school/StudentForm'
+import StudentView from './school/StudentView'
+import Attendance from './school/Attendance'
+import Fees from './school/Fees'
+import Receipt from './school/Receipt'
+import Exams from './school/Exams'
+import ExamDetail from './school/ExamDetail'
+import ReportCard from './school/ReportCard'
+import SchoolDashboard from './school/SchoolDashboard'
+import { isSchool } from './industries'
+
+function Home() {
+  const { company } = useSession()
+  return isSchool(company) ? <SchoolDashboard /> : <Dashboard />
+}
 
 function Gate() {
   const { loading, user, memberships } = useSession()
@@ -41,7 +59,19 @@ function Gate() {
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/new-company" element={<CreateCompany />} />
       <Route element={<Layout />}>
-        <Route path="/" element={<Dashboard />} />
+        <Route path="/" element={<Home />} />
+        <Route path="/classes" element={<Classes />} />
+        <Route path="/students" element={<Students />} />
+        <Route path="/students/new" element={<StudentForm />} />
+        <Route path="/students/:id" element={<StudentView />} />
+        <Route path="/students/:id/edit" element={<StudentForm />} />
+        <Route path="/attendance" element={<Attendance />} />
+        <Route path="/fees" element={<Fees />} />
+        <Route path="/fees/receipt/:id" element={<Receipt />} />
+        <Route path="/exams" element={<Exams />} />
+        <Route path="/exams/:id" element={<ExamDetail />} />
+        <Route path="/exams/:id/report/:sid" element={<ReportCard />} />
+        <Route path="/expenses" element={<Expenses />} />
         <Route path="/employees" element={<Employees />} />
         <Route path="/employees/new" element={<EmployeeForm />} />
         <Route path="/employees/:id" element={<EmployeeView />} />

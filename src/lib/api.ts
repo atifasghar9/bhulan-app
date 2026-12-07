@@ -1,6 +1,7 @@
 import type { AppUser, Company, Employee, EmployeeInput, Invite, Member, Membership, Role } from './types'
 import { liveApi } from './liveApi'
 import { demoApi } from './demoApi'
+import type { Tables } from './tables'
 
 export interface CompanyInput {
   name: string
@@ -36,6 +37,9 @@ export interface Api {
   getEmployee(id: string): Promise<Employee | null>
   saveEmployee(companyId: string, e: EmployeeInput): Promise<Employee>
   deleteEmployee(id: string): Promise<void>
+
+  /** Generic tables for industry modules. */
+  t: Tables
 }
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined

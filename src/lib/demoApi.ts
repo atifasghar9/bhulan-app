@@ -1,5 +1,7 @@
 import type { Api } from './api'
 import type { AppUser, Company, Employee, Invite, Member, Membership } from './types'
+import { UNIQUE, matches, type Row, type Tables } from './tables'
+import { seedSchool } from './demoSchool'
 
 /**
  * Demo version: no server. Data lives in this browser only (localStorage),
@@ -12,15 +14,16 @@ interface Db {
   members: Member[]
   invites: Invite[]
   employees: Employee[]
+  tables: Record<string, Row[]>
 }
 
-const KEY = 'bhulan-demo-v1'
+const KEY = 'bhulan-demo-v3'
 const DEMO_USER: AppUser = { id: 'demo-user', email: 'demo@bhulanerp.com', fullName: 'Atif Iqbal' }
 
-const uid = () =>
+export const uid = () =>
   (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36))
 
-function isoIn(days: number): string {
+export function isoIn(days: number): string {
   const d = new Date()
   d.setDate(d.getDate() + days)
   return d.toISOString().slice(0, 10)
@@ -67,16 +70,19 @@ function seed(): Db {
       email: null, address: null, marital_status: null, emergency_contact: null, notes: null,
     }
   })
+  const school = seedSchool(DEMO_USER)
   return {
     user: null,
-    companies: [company],
+    companies: [school.company, company],
     members: [
+      ...school.members,
       { company_id: cid, user_id: DEMO_USER.id, role: 'owner', full_name: DEMO_USER.fullName, email: DEMO_USER.email },
       { company_id: cid, user_id: 'demo-u2', role: 'hr', full_name: 'Shazia Parveen', email: 'shazia@alnoorfarms.pk' },
       { company_id: cid, user_id: 'demo-u3', role: 'manager', full_name: 'Muhammad Bilal', email: 'bilal@alnoorfarms.pk' },
     ],
     invites: [{ id: uid(), company_id: cid, email: 'usman@alnoorfarms.pk', role: 'employee', created_at: new Date().toISOString() }],
-    employees,
+    employees: [...school.employees, ...employees],
+    tables: school.tables,
   }
 }
 
@@ -200,5 +206,85 @@ export function demoApi(): Api {
       return e
     },
     async deleteEmployee(id) { db.employees = db.employees.filter((e) => e.id !== id); commit() },
+
+    t: demoTables(() => db, commit),
   }
+}
+
+function demoTables(get: () => Db, commit: () => void): Tables {
+  const tbl = (name: string) => (get().tables[name] ??= [])
+  const sameKey = (a: Record<string, unknown>, b: Record<string, unknown>, keys: string[]) =>
+    keys.every((k) => (a[k] ?? null) === (b[k] ?? null))
+  const clash = (name: string, r: Record<string, unknown>) =>
+    (UNIQUE[name] ?? []).some((keys) =>
+      keys.every((k) => r[k] != null && r[k] !== '') &&
+      tbl(name).some((x) => x.id !== r.id && x.company_id === r.company_id && sameKey(x, r, keys)))
+  const clean = (r: Record<string, unknown>) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v === '' ? null : v]))
+
+  return {
+    async list<T>(name: string, cid: string, q = {} as Parameters<Tables['list']>[2]) {
+      const rows = tbl(name).filter((r) => r.company_id === cid && matches(r, q))
+      if (q?.order) {
+        const k = q.order, dir = q.desc ? -1 : 1
+        rows.sort((a, b) => (String(a[k] ?? '') < String(b[k] ?? '') ? -dir : String(a[k] ?? '') > String(b[k] ?? '') ? dir : 0))
+      }
+      return rows.map((r) => ({ ...r })) as T[]
+    },
+    async insert<T>(name: string, cid: string, rows: Record<string, unknown>[]) {
+      await wait()
+      const now = new Date().toISOString()
+      const made = rows.map((r) => ({ ...clean(r), id: uid(), company_id: cid, created_at: now }) as Row)
+      for (const r of made) if (clash(name, r)) throw new Error('This record already exists (duplicate number or name).')
+      tbl(name).push(...made)
+      commit()
+      return made as T[]
+    },
+    async update<T>(name: string, id: string, patch: Record<string, unknown>) {
+      await wait()
+      const list = tbl(name)
+      const i = list.findIndex((r) => r.id === id)
+      if (i < 0) throw new Error('Record not found')
+      const next = { ...list[i], ...clean(patch), id, company_id: list[i].company_id } as Row
+      if (clash(name, next)) throw new Error('This record already exists (duplicate number or name).')
+      list[i] = next
+      commit()
+      return next as T
+    },
+    async remove(name, id) {
+      get().tables[name] = tbl(name).filter((r) => r.id !== id)
+      cascade(get(), name, [id])
+      commit()
+    },
+    async upsert(name, cid, rows, onConflict) {
+      await wait()
+      const list = tbl(name)
+      for (const raw of rows) {
+        const r = { ...clean(raw), company_id: cid }
+        const hit = list.find((x) => x.company_id === cid && sameKey(x, r, onConflict))
+        if (hit) Object.assign(hit, r, { id: hit.id })
+        else list.push({ ...r, id: uid() } as Row)
+      }
+      commit()
+    },
+    async removeWhere(name, cid, eq) {
+      get().tables[name] = tbl(name).filter((r) => !(r.company_id === cid && matches(r, { eq })))
+      commit()
+    },
+  }
+}
+
+/** Mimic the database's "on delete cascade" rules for the demo. */
+function cascade(db: Db, table: string, ids: string[]) {
+  const drop = (t: string, col: string) => {
+    const gone = (db.tables[t] ?? []).filter((r) => ids.includes(r[col] as string)).map((r) => r.id)
+    db.tables[t] = (db.tables[t] ?? []).filter((r) => !ids.includes(r[col] as string))
+    if (gone.length) cascade(db, t, gone)
+  }
+  if (table === 'school_classes') {
+    drop('class_subjects', 'class_id')
+    for (const s of db.tables.students ?? []) if (ids.includes(s.class_id as string)) s.class_id = null
+  }
+  if (table === 'students') ['student_attendance', 'fee_invoices', 'fee_payments', 'exam_marks'].forEach((t) => drop(t, 'student_id'))
+  if (table === 'exams') drop('exam_marks', 'exam_id')
+  if (table === 'class_subjects') drop('exam_marks', 'subject_id')
 }
