@@ -27,12 +27,14 @@ npm run dev
 
 ## Database
 
-SQL files in `supabase/migrations/` are run in order in Supabase > SQL Editor.
+SQL files in `supabase/migrations/` are run in order in Supabase > SQL Editor (0001, 0002, 0003, ...). Each file is safe to run once.
 Every table has `company_id` and Row Level Security, so each company only sees its own data.
 
 Roles: owner, admin, hr, manager, employee (see the top of `0001_foundation.sql`).
 
 ## Deploy (Cloudflare Workers Builds)
+
+- Cloudflare Worker `bhulan-app`, production branch `main`: every merge into main publishes app.bhulanerp.com.
 
 - Build command: `npm run build`, deploy command: `npx wrangler deploy` (config in `wrangler.jsonc`, serves `./dist`).
 - Build variables: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (both public values; never put the service_role key here).
