@@ -6,6 +6,7 @@ import { seedRetail } from '../demo/retail'
 import { seedManufacturing } from '../demo/manufacturing'
 import { seedHospitality } from '../demo/hospitality'
 import { seedManpower } from '../demo/manpower'
+import { seedCrm } from '../demo/crm'
 import { seedConstruction } from '../demo/construction'
 import { seedPoultry } from './demoPoultry'
 
@@ -23,7 +24,7 @@ interface Db {
   tables: Record<string, Row[]>
 }
 
-const KEY = 'bhulan-demo-v9'
+const KEY = 'bhulan-demo-v10'
 const DEMO_USER: AppUser = { id: 'demo-user', email: 'demo@bhulanerp.com', fullName: 'Kamran Ahmed' }
 
 export const uid = () =>
@@ -91,7 +92,10 @@ function seed(): Db {
     ],
     invites: [{ id: uid(), company_id: cid, email: 'usman@alnoorfarms.pk', role: 'employee', created_at: new Date().toISOString() }],
     employees: [...school.employees, ...employees, ...extra.flatMap((x) => x.employees)],
-    tables: extra.reduce((acc, x) => mergeTables(acc, x.tables), mergeTables(school.tables, seedPoultry(cid, employees))),
+    tables: [school.company, company, ...extra.map((x) => x.company)].reduce(
+      (acc, c, i) => mergeTables(acc, seedCrm(c.id, [...school.employees, ...employees, ...extra.flatMap((x) => x.employees)].filter((e) => e.company_id === c.id).slice(0, 5).map((e) => e.full_name), 300 + i)),
+      extra.reduce((acc, x) => mergeTables(acc, x.tables), mergeTables(school.tables, seedPoultry(cid, employees))),
+    ),
   }
 }
 

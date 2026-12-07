@@ -38,6 +38,7 @@ import Loans, { LoanView } from './hr/Loans'
 import Payroll, { Payslip } from './hr/Payroll'
 import { EntityList, EntityView } from './generic/EntityPages'
 import { VERTICALS, verticalOf } from './verticals'
+import { Pipeline, TaskBoard } from './shared/crm'
 import { can } from './lib/types'
 
 function Home() {
@@ -107,6 +108,8 @@ function Gate() {
         <Route path="/payroll/slip/:id" element={<Payslip />} />
         <Route path="/loans" element={<Loans />} />
         <Route path="/loans/:id" element={<LoanView />} />
+        <Route path="/crm" element={<Pipeline />} />
+        <Route path="/tasks" element={<TaskBoard />} />
         <Route path="/x/:key" element={<EntityList />} />
         <Route path="/x/:key/:id" element={<EntityView />} />
         {VERTICALS.flatMap((v) => v.routes).map((r) => <Route key={r.path} path={r.path} element={<r.element />} />)}

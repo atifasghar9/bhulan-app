@@ -83,6 +83,15 @@ export default function Layout() {
         { to: '/team', label: 'Users & roles', short: 'Users', icon: Icon.team, show: true },
         { to: '/settings', label: 'Company', short: 'Company', icon: Icon.gear, show: true },
       ]
+  if (api.mode === 'demo') {
+    // Shared demo modules: CRM and tasks for every industry, owner panel for the platform owner.
+    const at = Math.max(1, all.findIndex((l) => l.to === '/expenses'))
+    all.splice(at, 0,
+      { to: '/crm', label: 'Customers (CRM)', short: 'CRM', icon: Icon.crm, show: staff },
+      { to: '/tasks', label: 'Tasks', short: 'Tasks', icon: Icon.task, show: true },
+    )
+    all.push({ to: '/owner', label: 'Owner panel (Bhulan)', short: 'Owner', icon: Icon.owner, show: true })
+  }
   const links = all.filter((l) => l.show)
   const [more, setMore] = useState(false)
 

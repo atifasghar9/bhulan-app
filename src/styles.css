@@ -571,3 +571,11 @@ tr.row-on td { background: var(--mint); }
 .room-guest { display: grid; min-height: 34px; }
 .room-guest a { font-weight: 600; color: var(--text); }
 .room .row-actions { justify-content: flex-start; }
+
+/* CRM + tasks */
+.board-5 { grid-template-columns: repeat(5, minmax(200px, 1fr)); overflow-x: auto; }
+@media (max-width: 900px) { .board-5 { grid-template-columns: 1fr; } }
+.due-card { display: grid; gap: 8px; margin-bottom: 14px; border-color: #e7c27a; background: #fffaf0; }
+.due-row { display: grid; grid-template-columns: auto auto 1fr auto; gap: 10px; align-items: center; font-size: 13.5px; }
+.due-row a { font-weight: 600; color: var(--text); }
+@media (max-width: 640px) { .due-row { grid-template-columns: auto 1fr auto; } .due-row .muted { grid-column: 1 / -1; } }
