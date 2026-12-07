@@ -1,6 +1,7 @@
-import { createClient, type User } from '@supabase/supabase-js'
+import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
 import type { Api } from './api'
 import type { AppUser, Company, Employee, Invite, Member, Membership } from './types'
+import type { Query, Tables } from './tables'
 
 function toUser(u: User | null | undefined): AppUser | null {
   if (!u) return null
@@ -138,6 +139,59 @@ export function liveApi(url: string, key: string): Api {
     },
     async deleteEmployee(id) {
       check(await sb.from('employees').delete().eq('id', id))
+    },
+
+    async staffCheck(cid, lat, lng, action) {
+      const { data, error } = await sb.rpc('staff_check', { p_company: cid, p_lat: lat, p_lng: lng, p_action: action })
+      if (error) throw new Error(error.message)
+      return data as import('./api').CheckResult
+    },
+
+    t: liveTables(sb),
+  }
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Sb = SupabaseClient<any, "public", "public", any, any>
+
+function liveTables(sb: Sb): Tables {
+  const PAGE = 1000
+  return {
+    async list<T>(table: string, cid: string, q: Query = {}) {
+      const out: T[] = []
+      for (let from = 0; ; from += PAGE) {
+        let r = sb.from(table).select('*').eq('company_id', cid)
+        for (const [k, v] of Object.entries(q.eq ?? {})) r = v === null ? r.is(k, null) : r.eq(k, v)
+        if (q.in) r = r.in(q.in[0], q.in[1])
+        if (q.gte) r = r.gte(q.gte[0], q.gte[1])
+        if (q.lte) r = r.lte(q.lte[0], q.lte[1])
+        r = r.order(q.order ?? 'id', { ascending: !q.desc }).order('id')
+        const rows = check(await r.range(from, from + PAGE - 1)) as T[]
+        out.push(...rows)
+        if (rows.length < PAGE) return out
+      }
+    },
+    async insert<T>(table: string, cid: string, rows: Record<string, unknown>[]) {
+      if (!rows.length) return []
+      return check(await sb.from(table).insert(rows.map((r) => clean({ ...r, company_id: cid }))).select()) as T[]
+    },
+    async update<T>(table: string, id: string, patch: Record<string, unknown>) {
+      const { id: _i, company_id: _c, created_at: _a, updated_at: _u, ...rest } = patch
+      return check(await sb.from(table).update(clean(rest)).eq('id', id).select().single()) as T
+    },
+    async remove(table, id) {
+      check(await sb.from(table).delete().eq('id', id))
+    },
+    async upsert(table, cid, rows, onConflict) {
+      for (let i = 0; i < rows.length; i += 500) {
+        const chunk = rows.slice(i, i + 500).map((r) => clean({ ...r, company_id: cid }))
+        check(await sb.from(table).upsert(chunk, { onConflict: onConflict.join(','), defaultToNull: false }))
+      }
+    },
+    async removeWhere(table, cid, eq) {
+      let r = sb.from(table).delete().eq('company_id', cid)
+      for (const [k, v] of Object.entries(eq)) r = v === null ? r.is(k, null) : r.eq(k, v)
+      check(await r)
     },
   }
 }

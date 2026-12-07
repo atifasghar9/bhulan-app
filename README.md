@@ -7,10 +7,11 @@ Multi-company ERP for businesses in Pakistan. Web app (works on phones), built w
 | Phase | What | Status |
 |---|---|---|
 | 1 | Company sign-up, users and roles, employees and HR records, CNIC expiry alerts | Built |
-| 2 | Attendance (manual, QR, phone GPS) and leave | Next |
-| 3 | Pakistan payroll: PKR, FBR income tax slabs, EOBI, PESSI/SESSI, payslips | |
-| 4 | Poultry: broilers (placement to sale, feed, mortality, weights, FCR, batch cost) | |
-| 5 | Poultry: layers (flocks, daily eggs, grading, egg sales) | |
+| 2 | School management: classes, students, attendance, fees, expenses, exams, report cards | Built |
+| 3 | Staff attendance (manual, QR, phone GPS) and leave | Next |
+| 4 | Pakistan payroll: PKR, FBR income tax slabs, EOBI, PESSI/SESSI, payslips | |
+| 5 | Poultry: broilers (placement to sale, feed, mortality, weights, FCR, batch cost) | |
+| 6 | Poultry: layers (flocks, daily eggs, grading, egg sales) | |
 
 ## Demo mode
 

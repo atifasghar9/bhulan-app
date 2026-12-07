@@ -21,7 +21,7 @@ export default function Dashboard() {
     return (
       <>
         <PageHead title={hello} sub={company.name} />
-        <div className="card"><p>Your account is set up. Your HR team will link your employee record to this login.</p></div>
+        <div className="card stack"><p>Your account is set up. Check in from your phone when you arrive at work.</p><Link to="/checkin" className="btn btn-primary">Check in now</Link></div>
       </>
     )
   }

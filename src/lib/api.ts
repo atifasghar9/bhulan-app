@@ -1,6 +1,9 @@
 import type { AppUser, Company, Employee, EmployeeInput, Invite, Member, Membership, Role } from './types'
 import { liveApi } from './liveApi'
 import { demoApi } from './demoApi'
+import type { Tables } from './tables'
+
+export interface CheckResult { name: string; distance: number; check_in: string | null; check_out: string | null }
 
 export interface CompanyInput {
   name: string
@@ -36,6 +39,12 @@ export interface Api {
   getEmployee(id: string): Promise<Employee | null>
   saveEmployee(companyId: string, e: EmployeeInput): Promise<Employee>
   deleteEmployee(id: string): Promise<void>
+
+  /** Staff check-in/out by phone location. The server checks the distance. */
+  staffCheck(companyId: string, lat: number, lng: number, action: 'in' | 'out'): Promise<CheckResult>
+
+  /** Generic tables for industry modules. */
+  t: Tables
 }
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
