@@ -24,7 +24,7 @@ interface Db {
   tables: Record<string, Row[]>
 }
 
-const KEY = 'bhulan-demo-v10'
+const KEY = 'bhulan-demo-v11'
 const DEMO_USER: AppUser = { id: 'demo-user', email: 'demo@bhulanerp.com', fullName: 'Kamran Ahmed' }
 
 export const uid = () =>

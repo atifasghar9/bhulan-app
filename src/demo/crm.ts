@@ -40,7 +40,7 @@ export function seedCrm(cid: string, staff: string[], seedN: number): Record<str
   const p = P[cid]
   if (!p) return {}
   reseed(seedN)
-  const { id, C } = rows(cid, 'crm')
+  const { id, C } = rows(cid, `${cid}-crm`)
   const stages = ['lead', 'lead', 'contacted', 'contacted', 'quote', 'won', 'won', 'lost']
   const contacts: Row[] = [], follow: Row[] = [], tasks: Row[] = []
   const who = staff.length ? staff : ['Owner']
