@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { api } from '../lib/api'
+import { api, exitDemo, liveAvailable } from '../lib/api'
 import { resetDemo } from '../lib/demoApi'
 import { useCompany } from '../lib/session'
 import { ROLES, can } from '../lib/types'
@@ -121,6 +121,7 @@ export default function Layout() {
             <strong>Demo mode</strong>
             <span>Sample data, saved in this browser only.</span>
             <button className="link-light" onClick={() => { resetDemo(); location.reload() }}>Reset demo data</button>
+            {liveAvailable && <button className="link-light" onClick={exitDemo}>Exit demo</button>}
           </div>
         )}
       </aside>
@@ -146,6 +147,12 @@ export default function Layout() {
             )}
           </div>
         </header>
+        {api.mode === 'demo' && liveAvailable && (
+          <div className="demo-banner">
+            <span><strong>Demo data.</strong> Sample companies, saved only in this browser.</span>
+            <button className="btn btn-sm btn-ghost" onClick={exitDemo}>Exit demo</button>
+          </div>
+        )}
         <main className="content">
           <Outlet />
         </main>

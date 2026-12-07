@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { api } from '../lib/api'
+import { api, exitDemo, liveAvailable, startDemo } from '../lib/api'
 import { errMsg } from '../lib/format'
 import { Alert, Field } from '../components/ui'
 
@@ -23,6 +23,7 @@ function AuthCard({ title, sub, children }: { title: string; sub?: string; child
         {api.mode === 'demo' && (
           <Alert kind="info">
             <strong>Demo mode.</strong> Type any email and password to look around with sample data.
+            {liveAvailable && <> <button type="button" className="link-btn" onClick={exitDemo}>Exit demo</button></>}
           </Alert>
         )}
         {children}
@@ -65,6 +66,13 @@ export function Login() {
           <Link to="/signup">Create a company account</Link>
         </div>
       </form>
+      {api.mode === 'live' && (
+        <div className="try-demo">
+          <span className="muted">Just want to look around?</span>
+          <button type="button" className="btn btn-ghost btn-block" onClick={startDemo}>Try the demo, no sign-up</button>
+          <span className="muted small">Sample school and poultry farm. Nothing is saved to your account.</span>
+        </div>
+      )}
     </AuthCard>
   )
 }

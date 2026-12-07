@@ -507,3 +507,5 @@ a.kpi:hover { border-color: #c5d3c9; }
   .pay-bar > * { flex: 1 1 100%; }
 }
 tr.row-on td { background: var(--mint); }
+.try-demo { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); display: grid; gap: 8px; text-align: center; }
+.demo-banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: #f9eeda; border-bottom: 1px solid #ecd9b0; color: #6b4a07; padding: 7px 20px; font-size: 13.5px; }

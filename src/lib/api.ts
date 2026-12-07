@@ -53,4 +53,37 @@ export interface Api {
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 
-export const api: Api = url && key ? liveApi(url, key) : demoApi()
+/** True on the real site (app.bhulanerp.com); false in the stand-alone demo build. */
+export const liveAvailable = !!(url && key)
+
+// "Try the demo" on the real site: sample data in this browser only, never the database.
+const DEMO_FLAG = 'bhulan-try-demo'
+const AUTO_LOGIN = 'bhulan-demo-autologin'
+function wantsDemo() {
+  try {
+    if (location.hash.startsWith('#/demo')) {
+      localStorage.setItem(DEMO_FLAG, '1'); sessionStorage.setItem(AUTO_LOGIN, '1')
+      history.replaceState(null, '', location.pathname + location.search + '#/')
+    }
+    return localStorage.getItem(DEMO_FLAG) === '1'
+  } catch { return false }
+}
+
+export const api: Api = liveAvailable && !wantsDemo() ? liveApi(url!, key!) : demoApi()
+
+if (api.mode === 'demo') {
+  try { if (sessionStorage.getItem(AUTO_LOGIN)) { sessionStorage.removeItem(AUTO_LOGIN); void api.signIn('demo@bhulanerp.com', 'demo') } } catch { /* ignore */ }
+}
+
+function reloadAt(hash: string) {
+  history.replaceState(null, '', location.pathname + location.search + hash)
+  location.reload()
+}
+export function startDemo() {
+  try { localStorage.setItem(DEMO_FLAG, '1'); sessionStorage.setItem(AUTO_LOGIN, '1') } catch { /* ignore */ }
+  reloadAt('#/')
+}
+export function exitDemo() {
+  try { localStorage.removeItem(DEMO_FLAG) } catch { /* ignore */ }
+  reloadAt('#/login')
+}
