@@ -478,3 +478,32 @@ a.kpi:hover { border-color: #c5d3c9; }
   .card-sheet { grid-template-columns: repeat(2, 85.6mm); gap: 4mm 6mm; justify-content: center; }
   .idcard { box-shadow: none; border: .3mm dashed #999; }
 }
+
+/* Poultry + payroll */
+.narrow { max-width: 640px; }
+.alert-list li > div { display: flex; flex-direction: row; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 4px; border-bottom: 1px solid var(--line); }
+.alert-list li:last-child > div { border-bottom: 0; }
+.seg.wrap { display: flex; flex-wrap: wrap; }
+.flock-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin: 12px 0; }
+.flock-pick { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; cursor: pointer; font: inherit; color: var(--text); box-shadow: var(--shadow); }
+.flock-pick strong { font-size: 16px; }
+.flock-pick.on { border-color: var(--green); box-shadow: 0 0 0 2px var(--green) inset; }
+.entry-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px 14px; }
+.task-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.task-list > li { border-bottom: 1px solid var(--line); padding: 9px 0; }
+.task-list > li:last-child { border-bottom: 0; }
+.task-row { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; }
+.task-done { margin-top: 8px; background: var(--off); border-radius: 10px; padding: 10px; display: grid; gap: 6px; }
+.cell-input { width: 92px; min-height: 34px; padding: 4px 8px; text-align: right; }
+.cell-input.wide { width: 120px; text-align: left; }
+.pay-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: flex-end; padding: 12px 16px; border-top: 1px solid var(--line); background: var(--off); }
+.pay-bar > span { margin-right: auto; }
+@media (max-width: 760px) {
+  .flock-picks { grid-template-columns: 1fr 1fr; }
+  .entry-grid { grid-template-columns: 1fr 1fr; }
+  .task-row { grid-template-columns: 1fr auto; }
+  .task-row .btn { grid-column: 1 / -1; }
+  .cell-input, .cell-input.wide { width: 100%; }
+  .pay-bar > * { flex: 1 1 100%; }
+}
+tr.row-on td { background: var(--mint); }

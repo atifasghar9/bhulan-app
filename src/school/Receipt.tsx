@@ -5,7 +5,7 @@ import { useLoad } from '../lib/useLoad'
 import { Alert, Spinner } from '../components/ui'
 import { PAY_METHODS, balances, className, loadCore, t, type Invoice, type Payment } from './data'
 
-function inWords(n: number): string {
+export function inWords(n: number): string {
   const a = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen']
   const b = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety']
   const two = (x: number) => (x < 20 ? a[x] : b[Math.floor(x / 10)] + (x % 10 ? '-' + a[x % 10] : ''))

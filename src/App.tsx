@@ -26,12 +26,24 @@ import IdCards from './school/IdCards'
 import ScanAttendance from './school/ScanAttendance'
 import CheckIn from './pages/CheckIn'
 import StaffAttendance from './pages/StaffAttendance'
-import { isSchool } from './industries'
+import { isPoultry, isSchool } from './industries'
+import PoultryDashboard from './poultry/PoultryDashboard'
+import Flocks from './poultry/Flocks'
+import FlockView from './poultry/FlockView'
+import DailyEntry from './poultry/DailyEntry'
+import HealthSchedule from './poultry/Health'
+import Store from './poultry/Store'
+import Sales from './poultry/Sales'
+import Loans, { LoanView } from './hr/Loans'
+import Payroll, { Payslip } from './hr/Payroll'
 import { can } from './lib/types'
 
 function Home() {
   const { company, role } = useSession()
-  return isSchool(company) && role && can.viewEmployees(role) ? <SchoolDashboard /> : <Dashboard />
+  if (!role || !can.viewEmployees(role)) return <Dashboard />
+  if (isSchool(company)) return <SchoolDashboard />
+  if (isPoultry(company)) return <PoultryDashboard />
+  return <Dashboard />
 }
 
 function Gate() {
@@ -81,6 +93,16 @@ function Gate() {
         <Route path="/exams/:id" element={<ExamDetail />} />
         <Route path="/exams/:id/report/:sid" element={<ReportCard />} />
         <Route path="/expenses" element={<Expenses />} />
+        <Route path="/flocks" element={<Flocks />} />
+        <Route path="/flocks/:id" element={<FlockView />} />
+        <Route path="/daily" element={<DailyEntry />} />
+        <Route path="/health" element={<HealthSchedule />} />
+        <Route path="/store" element={<Store />} />
+        <Route path="/sales" element={<Sales />} />
+        <Route path="/payroll" element={<Payroll />} />
+        <Route path="/payroll/slip/:id" element={<Payslip />} />
+        <Route path="/loans" element={<Loans />} />
+        <Route path="/loans/:id" element={<LoanView />} />
         <Route path="/employees" element={<Employees />} />
         <Route path="/employees/new" element={<EmployeeForm />} />
         <Route path="/employees/:id" element={<EmployeeView />} />

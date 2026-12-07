@@ -43,6 +43,9 @@ export interface Api {
   /** Staff check-in/out by phone location. The server checks the distance. */
   staffCheck(companyId: string, lat: number, lng: number, action: 'in' | 'out'): Promise<CheckResult>
 
+  /** The signed-in user's own staff record in this company, if HR linked it (by login or email). */
+  myEmployee(companyId: string): Promise<{ id: string; full_name: string; basic_salary: number | null } | null>
+
   /** Generic tables for industry modules. */
   t: Tables
 }

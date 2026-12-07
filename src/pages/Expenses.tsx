@@ -5,11 +5,12 @@ import { useLoad } from '../lib/useLoad'
 import { can } from '../lib/types'
 import { Alert, ConfirmButton, Empty, Field, PageHead, Spinner } from '../components/ui'
 import { addMonths, monthEnd, monthLabel, monthStart, t, todayIso } from '../school/data'
-import { isSchool } from '../industries'
+import { isPoultry, isSchool } from '../industries'
 
-interface Expense { id: string; date: string; category: string; description?: string | null; paid_to?: string | null; amount: number; method: string }
+interface Expense { id: string; date: string; category: string; description?: string | null; paid_to?: string | null; amount: number; method: string; flock_id?: string | null }
 
 const CATS: Record<string, string[]> = {
+  poultry: ['Electricity', 'Diesel / generator', 'Bedding (husk)', 'Transport', 'Repairs', 'Labour (daily wage)', 'Disinfection', 'Gas / brooding', 'Rent', 'Other'],
   school: ['Salaries', 'Rent', 'Utilities', 'Generator / fuel', 'Stationery', 'Maintenance', 'Transport', 'Events', 'Marketing', 'Other'],
   default: ['Salaries', 'Rent', 'Utilities', 'Fuel', 'Repairs', 'Transport', 'Office', 'Marketing', 'Other'],
 }
@@ -18,29 +19,31 @@ export default function Expenses() {
   const { company, role } = useCompany()
   const cid = company.id
   const school = isSchool(company)
+  const poultry = isPoultry(company)
   const [month, setMonth] = useState(monthStart(todayIso()))
   const { data, error, loading, reload } = useLoad(async () => {
     const range = { gte: ['date', month] as [string, string], lte: ['date', monthEnd(month)] as [string, string] }
-    const [exp, fees] = await Promise.all([
+    const [exp, fees, flocks] = await Promise.all([
       t.list<Expense>('expenses', cid, { ...range, order: 'date', desc: true }),
       school ? t.list<{ amount: number }>('fee_payments', cid, { gte: ['paid_on', month], lte: ['paid_on', monthEnd(month)] }) : Promise.resolve([]),
+      poultry ? t.list<{ id: string; code: string; status: string }>('poultry_flocks', cid, { order: 'placed_on', desc: true }) : Promise.resolve([]),
     ])
-    return { exp, income: fees.reduce((s, p) => s + Number(p.amount), 0) }
-  }, [cid, month, school])
-  const cats = school ? CATS.school : CATS.default
-  const blank = { date: todayIso(), category: cats[0], description: '', paid_to: '', amount: '' as number | '', method: 'cash' }
+    return { exp, income: fees.reduce((s, p) => s + Number(p.amount), 0), flocks }
+  }, [cid, month, school, poultry])
+  const cats = school ? CATS.school : poultry ? CATS.poultry : CATS.default
+  const blank = { date: todayIso(), category: cats[0], description: '', paid_to: '', amount: '' as number | '', method: 'cash', flock_id: '' }
   const [f, setF] = useState(blank)
   const [msg, setMsg] = useState('')
 
   async function add(e: FormEvent) {
     e.preventDefault(); setMsg('')
-    try { await t.insert('expenses', cid, [{ ...f, amount: Number(f.amount) }]); setF({ ...blank, date: f.date, category: f.category }); reload() }
+    try { await t.insert('expenses', cid, [{ ...f, amount: Number(f.amount), ...(poultry ? { flock_id: f.flock_id || null } : { flock_id: undefined }) }]); setF({ ...blank, date: f.date, category: f.category, flock_id: f.flock_id }); reload() }
     catch (er) { setMsg(errMsg(er)) }
   }
 
   if (loading && !data) return <Spinner />
   if (error) return <Alert>{error}</Alert>
-  const { exp, income } = data!
+  const { exp, income, flocks } = data!
   const total = exp.reduce((s, x) => s + Number(x.amount), 0)
   const byCat = [...new Set(exp.map((x) => x.category))].map((c) => ({ c, sum: exp.filter((x) => x.category === c).reduce((s, x) => s + Number(x.amount), 0) })).sort((a, b) => b.sum - a.sum)
   const max = Math.max(1, ...byCat.map((x) => x.sum))
@@ -67,7 +70,7 @@ export default function Expenses() {
                   <tr key={x.id} className="no-click">
                     <td data-label="Date">{fmtDate(x.date)}</td>
                     <td data-label="Category"><strong>{x.category}</strong></td>
-                    <td data-label="Details">{x.description || '-'}{x.paid_to && <span className="muted block small">{x.paid_to} · {x.method}</span>}</td>
+                    <td data-label="Details">{x.description || '-'}{x.paid_to && <span className="muted block small">{x.paid_to} · {x.method}</span>}{poultry && <span className="muted block small">{x.flock_id ? `Flock ${flocks.find((fl) => fl.id === x.flock_id)?.code ?? ''}` : 'Shared by all flocks'}</span>}</td>
                     <td data-label="Amount" className="num"><strong>{pkr(x.amount)}</strong></td>
                     <td className="num">{can.deleteEmployees(role) && <ConfirmButton className="btn btn-sm btn-danger-ghost" label="×" confirmLabel="Delete?" onConfirm={async () => { await t.remove('expenses', x.id); reload() }} />}</td>
                   </tr>
@@ -90,6 +93,14 @@ export default function Expenses() {
                 <datalist id="exp-cats">{cats.map((c) => <option key={c} value={c} />)}</datalist>
               </Field>
               <Field label="Details"><input value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} placeholder="e.g. Electricity bill" /></Field>
+              {poultry && (
+                <Field label="Charge to" hint="Shared costs are split across flocks by number of birds">
+                  <select value={f.flock_id} onChange={(e) => setF({ ...f, flock_id: e.target.value })}>
+                    <option value="">All flocks (shared)</option>
+                    {flocks.filter((fl) => fl.status === 'active').map((fl) => <option key={fl.id} value={fl.id}>{fl.code}</option>)}
+                  </select>
+                </Field>
+              )}
               <div className="form-grid tight">
                 <Field label="Paid to"><input value={f.paid_to} onChange={(e) => setF({ ...f, paid_to: e.target.value })} /></Field>
                 <Field label="Paid by">

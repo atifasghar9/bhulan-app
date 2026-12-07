@@ -147,6 +147,12 @@ export function liveApi(url: string, key: string): Api {
       return data as import('./api').CheckResult
     },
 
+    async myEmployee(cid) {
+      const { data, error } = await sb.rpc('my_employee', { p_company: cid })
+      if (error) throw new Error(error.message)
+      return (data as { id: string; full_name: string; basic_salary: number | null }[])[0] ?? null
+    },
+
     t: liveTables(sb),
   }
 }
