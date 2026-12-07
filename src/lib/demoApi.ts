@@ -4,6 +4,7 @@ import { UNIQUE, matches, type Row, type Tables } from './tables'
 import { seedSchool } from './demoSchool'
 import { seedRetail } from '../demo/retail'
 import { seedManufacturing } from '../demo/manufacturing'
+import { seedHospitality } from '../demo/hospitality'
 import { seedConstruction } from '../demo/construction'
 import { seedPoultry } from './demoPoultry'
 
@@ -75,7 +76,7 @@ function seed(): Db {
     }
   })
   const school = seedSchool(DEMO_USER)
-  const extra = [seedRetail(), seedConstruction(), seedManufacturing()]
+  const extra = [seedRetail(), seedConstruction(), seedManufacturing(), seedHospitality()]
   const owner = (c: Company) => ({ company_id: c.id, user_id: DEMO_USER.id, role: 'owner' as const, full_name: DEMO_USER.fullName, email: DEMO_USER.email })
   return {
     user: null,

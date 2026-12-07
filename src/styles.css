@@ -556,3 +556,18 @@ tr.row-on td { background: var(--mint); }
 .board-card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: grid; gap: 5px; font-size: 13.5px; box-shadow: var(--shadow); }
 .board-card a { color: var(--text); text-decoration: none; }
 .need { margin: 0; padding-left: 16px; font-size: 12.5px; color: var(--muted); }
+
+/* Hotel room board */
+.form-card { display: grid; gap: 12px; margin-bottom: 14px; border-color: var(--green); }
+.form-card h3 { margin: 0; font-size: 16px; }
+.room-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.room { background: #fff; border: 1px solid var(--line); border-left: 4px solid #2f9e6f; border-radius: 10px; padding: 10px 12px; display: grid; gap: 5px; box-shadow: var(--shadow); }
+.room-occupied { border-left-color: var(--navy); }
+.room-cleaning { border-left-color: #d69a1c; background: #fffaf0; }
+.room-maintenance { border-left-color: var(--red); background: #fff6f5; }
+.room-top { display: flex; justify-content: space-between; align-items: center; }
+.room-top strong { font-size: 18px; }
+.room small { color: var(--muted); font-size: 12px; }
+.room-guest { display: grid; min-height: 34px; }
+.room-guest a { font-weight: 600; color: var(--text); }
+.room .row-actions { justify-content: flex-start; }

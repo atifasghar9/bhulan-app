@@ -3,9 +3,10 @@ import type { Company } from '../lib/types'
 import { retail } from './retail'
 import { construction } from './construction'
 import { manufacturing } from './manufacturing'
+import { hospitality } from './hospitality'
 import type { Vertical } from './types'
 
-export const VERTICALS: Vertical[] = [retail, construction, manufacturing]
+export const VERTICALS: Vertical[] = [retail, construction, manufacturing, hospitality]
 
 /** Industry demos that are not yet connected to the live database show only in demo mode. */
 export function verticalOf(c?: Company | null): Vertical | null {
