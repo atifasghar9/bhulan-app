@@ -7,7 +7,7 @@ export interface Student {
   full_name: string; father_name?: string | null; father_cnic?: string | null; b_form?: string | null
   gender?: 'male' | 'female' | null; date_of_birth?: string | null; admission_date?: string | null
   guardian_phone?: string | null; address?: string | null; monthly_fee?: number | null; discount_pct: number
-  status: 'active' | 'left' | 'graduated'; notes?: string | null
+  status: 'active' | 'left' | 'graduated'; notes?: string | null; photo?: string | null
 }
 export type AttStatus = 'present' | 'absent' | 'late' | 'leave'
 export interface Attendance { id: string; student_id: string; date: string; status: AttStatus }

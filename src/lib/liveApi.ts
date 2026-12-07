@@ -141,6 +141,12 @@ export function liveApi(url: string, key: string): Api {
       check(await sb.from('employees').delete().eq('id', id))
     },
 
+    async staffCheck(cid, lat, lng, action) {
+      const { data, error } = await sb.rpc('staff_check', { p_company: cid, p_lat: lat, p_lng: lng, p_action: action })
+      if (error) throw new Error(error.message)
+      return data as import('./api').CheckResult
+    },
+
     t: liveTables(sb),
   }
 }

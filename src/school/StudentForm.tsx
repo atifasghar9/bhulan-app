@@ -4,12 +4,13 @@ import { formatCnic, isValidCnic } from '../lib/cnic'
 import { errMsg, pkr } from '../lib/format'
 import { useCompany } from '../lib/session'
 import { Alert, Field, PageHead, Spinner } from '../components/ui'
+import { PhotoInput } from '../components/PhotoInput'
 import { className, loadCore, studentFee, t, todayIso, type SClass, type Student } from './data'
 
 type F = Omit<Student, 'id' | 'company_id'>
 const blank: F = {
   full_name: '', father_name: '', father_cnic: '', b_form: '', gender: null, date_of_birth: '', admission_date: todayIso(),
-  guardian_phone: '', address: '', class_id: '', roll_no: '', admission_no: '', monthly_fee: null, discount_pct: 0, status: 'active', notes: '',
+  guardian_phone: '', address: '', class_id: '', roll_no: '', admission_no: '', monthly_fee: null, discount_pct: 0, status: 'active', notes: '', photo: null,
 }
 
 export default function StudentForm() {
@@ -65,7 +66,8 @@ export default function StudentForm() {
         {error && <Alert>{error}</Alert>}
         <section className="card">
           <h2>Student</h2>
-          <div className="form-grid">
+          <PhotoInput value={f.photo} name={f.full_name} onChange={(photo) => setF({ ...f, photo })} />
+          <div className="form-grid" style={{ marginTop: 12 }}>
             <Field label="Full name *"><input required minLength={2} {...txt('full_name')} /></Field>
             <Field label="Gender">
               <select value={f.gender ?? ''} onChange={(e) => setF({ ...f, gender: (e.target.value || null) as F['gender'] })}>

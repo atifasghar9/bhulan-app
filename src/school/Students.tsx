@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { downloadCsv, initials, pkr } from '../lib/format'
+import { downloadCsv, pkr } from '../lib/format'
+import { Photo } from '../components/PhotoInput'
 import { useCompany } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
 import { Alert, Badge, Empty, PageHead, Spinner } from '../components/ui'
@@ -55,6 +56,7 @@ export default function Students() {
         sub={<>{rows.length} shown · pending dues <strong>{pkr(pending)}</strong></>}
         actions={<>
           <button className="btn btn-ghost" onClick={exportCsv} disabled={!rows.length}>Export (CSV)</button>
+          <Link to={`/students/cards${cls ? `?class=${cls}` : ''}`} className="btn btn-ghost">Print ID cards</Link>
           <Link to="/students/new" className="btn btn-primary">+ Admit student</Link>
         </>}
       />
@@ -84,7 +86,7 @@ export default function Students() {
                   <tr key={s.id} onClick={() => nav(`/students/${s.id}`)}>
                     <td>
                       <div className="person">
-                        <span className={'avatar sm ' + (s.gender === 'female' ? 'pink' : '')}>{initials(s.full_name)}</span>
+                        <Photo src={s.photo} name={s.full_name} className={s.gender === 'female' ? 'pink' : ''} />
                         <div><strong>{s.full_name}</strong><span className="muted">{s.admission_no || '-'} · s/o, d/o {s.father_name || '-'}</span></div>
                       </div>
                     </td>

@@ -10,12 +10,19 @@ const id = (p: string, n: number) => `demo-${p}-${n}`
 const pad = (n: number) => String(n).padStart(2, '0')
 const localIso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 
+const CREST = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M50 4 90 18v30c0 24-17 40-40 48C27 88 10 72 10 48V18z" fill="#0B2033"/>' +
+  '<path d="M50 12 82 23v25c0 19-13 32-32 40-19-8-32-21-32-40V23z" fill="#047567"/>' +
+  '<path d="M30 60h40M50 30l18 10-18 10-18-10z" stroke="#fff" stroke-width="5" fill="#fff" stroke-linejoin="round"/>' +
+  '<text x="50" y="80" font-family="Arial" font-weight="700" font-size="14" fill="#fff" text-anchor="middle">BFS</text></svg>')
+
 export function seedSchool(user: AppUser) {
   seed = 7
   const cid = 'demo-school'
   const company: Company = {
     id: cid, name: 'Bright Future School', industry: 'School / education', city: 'Multan',
     phone: '+92 61 4500 000', ntn: '7654321-0', address: 'Bosan Road, Multan', currency: 'PKR',
+    geo_lat: 30.2105, geo_lng: 71.4580, geo_radius_m: 150, logo: CREST,
   }
   const members: Member[] = [
     { company_id: cid, user_id: user.id, role: 'owner', full_name: user.fullName, email: user.email },
@@ -148,7 +155,8 @@ export function seedSchool(user: AppUser) {
   }
 
   const staff: [string, string, string, number][] = [
-    ['Sadia Noreen', 'Administration', 'Principal', 95000], ['Hina Batool', 'Teaching', 'Teacher', 38000],
+    ['Sadia Noreen', 'Administration', 'Principal', 95000],
+    [user.fullName ?? 'Owner', 'Administration', 'Director', 150000], ['Hina Batool', 'Teaching', 'Teacher', 38000],
     ['Kiran Shahzadi', 'Teaching', 'Teacher', 36000], ['Waqas Ahmed', 'Teaching', 'Teacher', 40000],
     ['Rabia Khalid', 'Teaching', 'Teacher', 37000], ['Adeel Abbas', 'Teaching', 'Computer Teacher', 42000],
     ['Ghulam Fareed', 'Support', 'Chowkidar', 28000], ['Shamim Akhtar', 'Support', 'Aaya', 25000],
@@ -157,16 +165,38 @@ export function seedSchool(user: AppUser) {
     id: id('semp', i), company_id: cid, employee_code: `BFS-T${String(i + 1).padStart(2, '0')}`, full_name, department, designation,
     basic_salary, status: 'active', employment_type: 'permanent', site: 'Main campus', city: 'Multan',
     cnic: `36302-${String(2100000 + i * 13571)}-${i}`,
-    cnic_expiry: localIso(new Date(today.getFullYear(), today.getMonth(), today.getDate() + [400, 18, 900, -5, 60, 700, 250, 1200][i])),
+    cnic_expiry: localIso(new Date(today.getFullYear(), today.getMonth(), today.getDate() + [400, 1500, 18, 900, -5, 60, 700, 250, 1200][i])),
+    ...(i === 1 ? { user_id: user.id, email: user.email } : {}),
     gender: /Sadia|Hina|Kiran|Rabia|Shamim/.test(full_name) ? 'female' : 'male', phone: `0300-${6200000 + i * 1111}`,
     joining_date: localIso(new Date(today.getFullYear() - 1 - (i % 4), (i * 3) % 12, 1)),
   }))
+
+  // Staff attendance by phone check-in for the last 6 working days (not today: try it yourself).
+  const staffAtt: Row[] = []
+  const sd = new Date(today); sd.setDate(sd.getDate() - 1)
+  let sdays = 0
+  while (sdays < 6) {
+    if (sd.getDay() !== 0) {
+      const date = localIso(sd)
+      employees.forEach((e, i) => {
+        if (i === 1) return
+        const r = rnd()
+        if (r < 0.06) { staffAtt.push(C({ id: `sa-${e.id}-${date}`, employee_id: e.id, date, status: 'absent', method: 'manual' })); return }
+        const inAt = new Date(sd); inAt.setHours(7, 40 + Math.floor(rnd() * (r > 0.85 ? 50 : 18)), 0)
+        const outAt = new Date(sd); outAt.setHours(14, Math.floor(rnd() * 40), 0)
+        staffAtt.push(C({ id: `sa-${e.id}-${date}`, employee_id: e.id, date, status: inAt.getHours() * 60 + inAt.getMinutes() > 8 * 60 + 5 ? 'late' : 'present',
+          check_in: inAt.toISOString(), check_out: outAt.toISOString(), in_distance_m: 10 + Math.floor(rnd() * 90), out_distance_m: 10 + Math.floor(rnd() * 90), method: 'gps' }))
+      })
+      sdays++
+    }
+    sd.setDate(sd.getDate() - 1)
+  }
 
   return {
     company, members, employees,
     tables: {
       school_classes: classes, class_subjects: subjects, students, student_attendance: attendance,
-      fee_invoices: invoices, fee_payments: payments, expenses, exams, exam_marks: marks,
+      fee_invoices: invoices, fee_payments: payments, expenses, exams, exam_marks: marks, staff_attendance: staffAtt,
     } as Record<string, Row[]>,
   }
 }

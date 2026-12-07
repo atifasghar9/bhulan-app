@@ -62,7 +62,8 @@ export default function Attendance() {
 
   return (
     <>
-      <PageHead title="Student attendance" sub={view === 'day' ? `${fmtDate(date)} · ${className(classes.find((c) => c.id === classId))}` : monthLabel(month)} />
+      <PageHead title="Student attendance" sub={view === 'day' ? `${fmtDate(date)} · ${className(classes.find((c) => c.id === classId))}` : monthLabel(month)}
+        actions={<Link to="/attendance/scan" className="btn btn-primary">Scan ID cards</Link>} />
       <div className="filters">
         <select value={classId} onChange={(e) => setCls(e.target.value)}>
           {classes.map((c) => <option key={c.id} value={c.id}>{className(c)}</option>)}

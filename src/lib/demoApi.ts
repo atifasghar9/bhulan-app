@@ -17,7 +17,7 @@ interface Db {
   tables: Record<string, Row[]>
 }
 
-const KEY = 'bhulan-demo-v3'
+const KEY = 'bhulan-demo-v4'
 const DEMO_USER: AppUser = { id: 'demo-user', email: 'demo@bhulanerp.com', fullName: 'Atif Iqbal' }
 
 export const uid = () =>
@@ -207,6 +207,31 @@ export function demoApi(): Api {
     },
     async deleteEmployee(id) { db.employees = db.employees.filter((e) => e.id !== id); commit() },
 
+    async staffCheck(cid, lat, lng, action) {
+      await wait()
+      const c = db.companies.find((x) => x.id === cid)
+      if (!c?.geo_lat || c.geo_lng == null) throw new Error('Your admin has not set the workplace location yet')
+      const emp = db.employees.find((e) => e.company_id === cid && (e as Employee & { user_id?: string }).user_id === db.user?.id)
+        ?? db.employees.find((e) => e.company_id === cid && e.email?.toLowerCase() === db.user?.email.toLowerCase())
+      if (!emp) throw new Error('No staff record is linked to your login. Ask HR to put your email on your staff record.')
+      const dist = Math.round(distanceM(c.geo_lat, c.geo_lng, lat, lng))
+      const radius = c.geo_radius_m ?? 150
+      if (dist > radius) throw new Error(`You are ${dist} m away from the workplace. Check-in works within ${radius} m.`)
+      const now = new Date()
+      const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+      const list = (db.tables.staff_attendance ??= [])
+      let rec = list.find((r) => r.employee_id === emp.id && r.date === today)
+      if (action === 'in') {
+        if (!rec) { rec = { id: uid(), company_id: cid, employee_id: emp.id, date: today, status: 'present', method: 'gps' } as Row; list.push(rec) }
+        rec.check_in ??= now.toISOString(); rec.in_distance_m ??= dist
+      } else {
+        if (!rec?.check_in) throw new Error('Check in first')
+        rec.check_out = now.toISOString(); rec.out_distance_m = dist
+      }
+      commit()
+      return { name: emp.full_name, distance: dist, check_in: (rec.check_in as string) ?? null, check_out: (rec.check_out as string) ?? null }
+    },
+
     t: demoTables(() => db, commit),
   }
 }
@@ -273,6 +298,12 @@ function demoTables(get: () => Db, commit: () => void): Tables {
   }
 }
 
+export function distanceM(lat1: number, lng1: number, lat2: number, lng2: number) {
+  const r = (d: number) => (d * Math.PI) / 180
+  const a = Math.sin(r(lat2 - lat1) / 2) ** 2 + Math.cos(r(lat1)) * Math.cos(r(lat2)) * Math.sin(r(lng2 - lng1) / 2) ** 2
+  return 2 * 6371000 * Math.asin(Math.sqrt(a))
+}
+
 /** Mimic the database's "on delete cascade" rules for the demo. */
 function cascade(db: Db, table: string, ids: string[]) {
   const drop = (t: string, col: string) => {
@@ -286,5 +317,6 @@ function cascade(db: Db, table: string, ids: string[]) {
   }
   if (table === 'students') ['student_attendance', 'fee_invoices', 'fee_payments', 'exam_marks'].forEach((t) => drop(t, 'student_id'))
   if (table === 'exams') drop('exam_marks', 'exam_id')
+  if (table === 'employees') drop('staff_attendance', 'employee_id')
   if (table === 'class_subjects') drop('exam_marks', 'subject_id')
 }

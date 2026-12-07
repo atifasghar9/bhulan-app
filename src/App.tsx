@@ -22,11 +22,16 @@ import Exams from './school/Exams'
 import ExamDetail from './school/ExamDetail'
 import ReportCard from './school/ReportCard'
 import SchoolDashboard from './school/SchoolDashboard'
+import IdCards from './school/IdCards'
+import ScanAttendance from './school/ScanAttendance'
+import CheckIn from './pages/CheckIn'
+import StaffAttendance from './pages/StaffAttendance'
 import { isSchool } from './industries'
+import { can } from './lib/types'
 
 function Home() {
-  const { company } = useSession()
-  return isSchool(company) ? <SchoolDashboard /> : <Dashboard />
+  const { company, role } = useSession()
+  return isSchool(company) && role && can.viewEmployees(role) ? <SchoolDashboard /> : <Dashboard />
 }
 
 function Gate() {
@@ -63,9 +68,13 @@ function Gate() {
         <Route path="/classes" element={<Classes />} />
         <Route path="/students" element={<Students />} />
         <Route path="/students/new" element={<StudentForm />} />
+        <Route path="/students/cards" element={<IdCards />} />
         <Route path="/students/:id" element={<StudentView />} />
         <Route path="/students/:id/edit" element={<StudentForm />} />
         <Route path="/attendance" element={<Attendance />} />
+        <Route path="/attendance/scan" element={<ScanAttendance />} />
+        <Route path="/checkin" element={<CheckIn />} />
+        <Route path="/staff-attendance" element={<StaffAttendance />} />
         <Route path="/fees" element={<Fees />} />
         <Route path="/fees/receipt/:id" element={<Receipt />} />
         <Route path="/exams" element={<Exams />} />

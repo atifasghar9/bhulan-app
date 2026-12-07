@@ -16,6 +16,8 @@ const Icon = {
   cash: 'M2 6h20v12H2zm10 3a3 3 0 1 0 3 3 3 3 0 0 0-3-3zM5 8v2a2 2 0 0 0 2-2zm12 0a2 2 0 0 0 2 2V8zM5 16h2a2 2 0 0 0-2-2zm14 0v-2a2 2 0 0 0-2 2z',
   book: 'M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zm16 0h-4a3 3 0 0 0-1 .2V20a2 2 0 0 1 2-2h3z',
   wallet: 'M3 7a2 2 0 0 1 2-2h13v3h1a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zm13 6a1.5 1.5 0 1 0 1.5-1.5A1.5 1.5 0 0 0 16 13z',
+  pin: 'M12 2a7 7 0 0 0-7 7c0 5.3 7 13 7 13s7-7.7 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 14.5 9 2.5 2.5 0 0 1 12 11.5z',
+  clock: 'M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 10.4V6h-2v7.4l5.3 3.2 1-1.7z',
   grid: 'M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z',
   gear: 'M12 8a4 4 0 1 0 4 4 4 4 0 0 0-4-4zm9 4l2-1.5-2-3.5-2.4.8a8 8 0 0 0-1.7-1L16.5 4h-4l-.4 2.8a8 8 0 0 0-1.7 1L8 7 6 10.5 8 12l-2 1.5L8 17l2.4-.8a8 8 0 0 0 1.7 1l.4 2.8h4l.4-2.8a8 8 0 0 0 1.7-1L21 17l2-3.5z',
 }
@@ -42,14 +44,18 @@ export default function Layout() {
         { to: '/classes', label: 'Classes & subjects', short: 'Classes', icon: Icon.grid, show: staff },
         { to: '/expenses', label: 'Expenses', short: 'Expenses', icon: Icon.wallet, show: staff },
         { to: '/employees', label: 'Staff (HR)', short: 'Staff', icon: Icon.people, show: staff },
+        { to: '/staff-attendance', label: 'Staff attendance', short: 'Staff att.', icon: Icon.clock, show: staff },
+        { to: '/checkin', label: 'My check-in', short: 'Check in', icon: Icon.pin, show: true, main: !staff },
         { to: '/team', label: 'Users & roles', short: 'Users', icon: Icon.team, show: true },
         { to: '/settings', label: 'School profile', short: 'Profile', icon: Icon.gear, show: true },
       ]
     : [
         { to: '/', label: 'Dashboard', short: 'Home', icon: Icon.home, show: true, main: true },
         { to: '/employees', label: 'Employees', short: 'Staff', icon: Icon.people, show: staff, main: true },
+        { to: '/staff-attendance', label: 'Staff attendance', short: 'Attend', icon: Icon.clock, show: staff, main: true },
+        { to: '/checkin', label: 'My check-in', short: 'Check in', icon: Icon.pin, show: true, main: !staff },
         { to: '/expenses', label: 'Expenses', short: 'Expenses', icon: Icon.wallet, show: staff, main: true },
-        { to: '/team', label: 'Users & roles', short: 'Users', icon: Icon.team, show: true, main: true },
+        { to: '/team', label: 'Users & roles', short: 'Users', icon: Icon.team, show: true },
         { to: '/settings', label: 'Company', short: 'Company', icon: Icon.gear, show: true },
       ]
   ).filter((l) => l.show)

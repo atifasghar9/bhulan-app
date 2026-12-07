@@ -23,6 +23,10 @@ export interface Company {
   ntn?: string | null
   address?: string | null
   currency: string
+  logo?: string | null
+  geo_lat?: number | null
+  geo_lng?: number | null
+  geo_radius_m?: number | null
   created_at?: string
 }
 
@@ -80,6 +84,7 @@ export interface Employee {
   social_security_number?: string | null
   emergency_contact?: string | null
   notes?: string | null
+  photo?: string | null
   created_at?: string
   updated_at?: string
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { errMsg, fmtDate, initials, pkr } from '../lib/format'
+import { errMsg, fmtDate, pkr } from '../lib/format'
+import { Photo, PhotoInput } from '../components/PhotoInput'
 import { useCompany } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
 import { can } from '../lib/types'
@@ -16,7 +17,8 @@ export default function StudentView() {
   const cid = company.id
   const nav = useNavigate()
   const [err, setErr] = useState('')
-  const { data, error, loading } = useLoad(async () => {
+  const [editPhoto, setEditPhoto] = useState(false)
+  const { data, error, loading, reload } = useLoad(async () => {
     const [core, inv, pay, att, exams, subjects] = await Promise.all([
       loadCore(cid),
       t.list<Invoice>('fee_invoices', cid, { eq: { student_id: id } }),
@@ -67,6 +69,7 @@ export default function StudentView() {
         sub={<>{s.admission_no || 'No admission no'} · {className(cls)}{s.roll_no ? ` · Roll ${s.roll_no}` : ''} · {s.status === 'active' ? <Badge tone="green">Studying</Badge> : <Badge>{s.status}</Badge>}</>}
         actions={<>
           {can.deleteEmployees(role) && <ConfirmButton label="Delete" confirmLabel="Deletes fees and marks too. Sure?" onConfirm={remove} />}
+          <Link className="btn btn-ghost" to={`/students/cards?ids=${s.id}`}>Print ID card</Link>
           <Link className="btn btn-ghost" to={`/students/${s.id}/edit`}>Edit</Link>
           <Link className="btn btn-primary" to={`/fees?student=${s.id}`}>Receive fee</Link>
         </>}
@@ -82,10 +85,19 @@ export default function StudentView() {
 
       <div className="grid-2">
         <section className="card">
-          <div className="profile-head">
-            <span className="avatar lg">{initials(s.full_name)}</span>
-            <div><strong>{s.full_name}</strong><span className="muted">{s.gender === 'female' ? 'Daughter' : 'Son'} of {s.father_name || '-'}</span><span className="muted">{s.guardian_phone || 'No phone'}</span></div>
-          </div>
+          {editPhoto ? (
+            <PhotoInput value={s.photo} name={s.full_name} onChange={async (photo) => {
+              try { await t.update('students', s.id, { photo }); setEditPhoto(false); reload() } catch (e) { setErr(errMsg(e)) }
+            }} />
+          ) : (
+            <div className="profile-head">
+              <button className="photo-btn" onClick={() => setEditPhoto(true)} title="Change photo">
+                <Photo src={s.photo} name={s.full_name} size="lg" />
+                <span>{s.photo ? 'Change' : 'Add photo'}</span>
+              </button>
+              <div><strong>{s.full_name}</strong><span className="muted">{s.gender === 'female' ? 'Daughter' : 'Son'} of {s.father_name || '-'}</span><span className="muted">{s.guardian_phone || 'No phone'}</span></div>
+            </div>
+          )}
           <dl className="dl">
             {([
               ['Date of birth', fmtDate(s.date_of_birth)], ['B-Form', s.b_form], ['Father CNIC', s.father_cnic],

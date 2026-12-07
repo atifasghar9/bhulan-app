@@ -98,7 +98,7 @@ export default function EmployeeForm() {
               </select>
             </Field>
             <Field label="Mobile number"><input type="tel" placeholder="0300-1234567" {...txt('phone')} /></Field>
-            <Field label="Email"><input type="email" {...txt('email')} /></Field>
+            <Field label="Email" hint="Use their Bhulan login email so they can check in by phone"><input type="email" {...txt('email')} /></Field>
             <Field label="City"><input {...txt('city')} /></Field>
             <Field label="Address" span><input {...txt('address')} /></Field>
             <Field label="Emergency contact" span hint="Name, relation and phone"><input {...txt('emergency_contact')} /></Field>
