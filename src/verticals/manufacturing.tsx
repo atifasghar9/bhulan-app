@@ -163,4 +163,5 @@ export const manufacturing: Vertical = {
     { to: '/x/mfg_machines', label: 'Machines', short: 'Machines', icon: 'gear' },
   ],
   routes: [{ path: '/production', element: Production }],
+  expenseCats: ['Electricity', 'Fuel', 'Repairs', 'Transport', 'Staff food', 'Packing', 'Other'],
 }

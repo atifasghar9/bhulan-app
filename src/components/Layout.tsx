@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { api, exitDemo, liveAvailable } from '../lib/api'
@@ -156,6 +157,7 @@ export default function Layout() {
             <button className="btn btn-sm btn-ghost" onClick={exitDemo}>Exit demo</button>
           </div>
         )}
+        {company.status === 'suspended' && <div className="suspend-bar">{tr('This company is suspended by Bhulan. Its users cannot sign in until it is re-activated.')}</div>}
         <main className="content">
           <Outlet />
         </main>

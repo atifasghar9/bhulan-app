@@ -219,4 +219,5 @@ export const construction: Vertical = {
     { to: '/x/con_site_exp', label: 'Site expenses', short: 'Site exp.', icon: 'wallet' },
   ],
   routes: [{ path: '/labour', element: Labour }],
+  expenseCats: ['Fuel', 'Machinery rent', 'Transport', 'Petty cash', 'Water / electricity', 'Office', 'Other'],
 }
