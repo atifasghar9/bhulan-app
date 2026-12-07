@@ -2,6 +2,9 @@ import type { Api } from './api'
 import type { AppUser, Company, Employee, Invite, Member, Membership } from './types'
 import { UNIQUE, matches, type Row, type Tables } from './tables'
 import { seedSchool } from './demoSchool'
+import { seedRetail } from '../demo/retail'
+import { seedManufacturing } from '../demo/manufacturing'
+import { seedConstruction } from '../demo/construction'
 import { seedPoultry } from './demoPoultry'
 
 /**
@@ -18,7 +21,7 @@ interface Db {
   tables: Record<string, Row[]>
 }
 
-const KEY = 'bhulan-demo-v8'
+const KEY = 'bhulan-demo-v9'
 const DEMO_USER: AppUser = { id: 'demo-user', email: 'demo@bhulanerp.com', fullName: 'Kamran Ahmed' }
 
 export const uid = () =>
@@ -72,18 +75,21 @@ function seed(): Db {
     }
   })
   const school = seedSchool(DEMO_USER)
+  const extra = [seedRetail(), seedConstruction(), seedManufacturing()]
+  const owner = (c: Company) => ({ company_id: c.id, user_id: DEMO_USER.id, role: 'owner' as const, full_name: DEMO_USER.fullName, email: DEMO_USER.email })
   return {
     user: null,
-    companies: [school.company, company],
+    companies: [school.company, company, ...extra.map((x) => x.company)],
     members: [
       ...school.members,
+      ...extra.map((x) => owner(x.company)),
       { company_id: cid, user_id: DEMO_USER.id, role: 'owner', full_name: DEMO_USER.fullName, email: DEMO_USER.email },
       { company_id: cid, user_id: 'demo-u2', role: 'hr', full_name: 'Shazia Parveen', email: 'shazia@alnoorfarms.pk' },
       { company_id: cid, user_id: 'demo-u3', role: 'manager', full_name: 'Muhammad Bilal', email: 'bilal@alnoorfarms.pk' },
     ],
     invites: [{ id: uid(), company_id: cid, email: 'usman@alnoorfarms.pk', role: 'employee', created_at: new Date().toISOString() }],
-    employees: [...school.employees, ...employees],
-    tables: mergeTables(school.tables, seedPoultry(cid, employees)),
+    employees: [...school.employees, ...employees, ...extra.flatMap((x) => x.employees)],
+    tables: extra.reduce((acc, x) => mergeTables(acc, x.tables), mergeTables(school.tables, seedPoultry(cid, employees))),
   }
 }
 

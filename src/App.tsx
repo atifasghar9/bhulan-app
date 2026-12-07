@@ -36,6 +36,8 @@ import Store from './poultry/Store'
 import Sales from './poultry/Sales'
 import Loans, { LoanView } from './hr/Loans'
 import Payroll, { Payslip } from './hr/Payroll'
+import { EntityList, EntityView } from './generic/EntityPages'
+import { VERTICALS, verticalOf } from './verticals'
 import { can } from './lib/types'
 
 function Home() {
@@ -43,6 +45,8 @@ function Home() {
   if (!role || !can.viewEmployees(role)) return <Dashboard />
   if (isSchool(company)) return <SchoolDashboard />
   if (isPoultry(company)) return <PoultryDashboard />
+  const v = verticalOf(company)
+  if (v) return <v.Dashboard />
   return <Dashboard />
 }
 
@@ -103,6 +107,9 @@ function Gate() {
         <Route path="/payroll/slip/:id" element={<Payslip />} />
         <Route path="/loans" element={<Loans />} />
         <Route path="/loans/:id" element={<LoanView />} />
+        <Route path="/x/:key" element={<EntityList />} />
+        <Route path="/x/:key/:id" element={<EntityView />} />
+        {VERTICALS.flatMap((v) => v.routes).map((r) => <Route key={r.path} path={r.path} element={<r.element />} />)}
         <Route path="/employees" element={<Employees />} />
         <Route path="/employees/new" element={<EmployeeForm />} />
         <Route path="/employees/:id" element={<EmployeeView />} />
