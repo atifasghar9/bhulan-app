@@ -2,6 +2,8 @@
   // Cloudflare Worker that serves the built app (npm run build -> ./dist)
   "name": "bhulan-app",
   "compatibility_date": "2026-12-01",
+  // Build the app before every deploy, even if the dashboard build command is empty.
+  "build": { "command": "npm run build" },
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application"
