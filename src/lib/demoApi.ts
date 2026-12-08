@@ -2,6 +2,12 @@ import type { Api } from './api'
 import type { AppUser, Company, Employee, Invite, Member, Membership } from './types'
 import { UNIQUE, matches, type Row, type Tables } from './tables'
 import { seedSchool } from './demoSchool'
+import { seedRetail } from '../demo/retail'
+import { seedManufacturing } from '../demo/manufacturing'
+import { seedHospitality } from '../demo/hospitality'
+import { seedManpower } from '../demo/manpower'
+import { seedCrm } from '../demo/crm'
+import { seedConstruction } from '../demo/construction'
 import { seedPoultry } from './demoPoultry'
 
 /**
@@ -18,7 +24,7 @@ interface Db {
   tables: Record<string, Row[]>
 }
 
-const KEY = 'bhulan-demo-v8'
+const KEY = 'bhulan-demo-v11'
 const DEMO_USER: AppUser = { id: 'demo-user', email: 'demo@bhulanerp.com', fullName: 'Kamran Ahmed' }
 
 export const uid = () =>
@@ -72,18 +78,26 @@ function seed(): Db {
     }
   })
   const school = seedSchool(DEMO_USER)
+  const extra = [seedRetail(), seedConstruction(), seedManufacturing(), seedHospitality(), seedManpower()]
+  const owner = (c: Company) => ({ company_id: c.id, user_id: DEMO_USER.id, role: 'owner' as const, full_name: DEMO_USER.fullName, email: DEMO_USER.email })
   return {
     user: null,
-    companies: [school.company, company],
+    companies: [school.company, company, ...extra.map((x) => x.company)].map((c, i) => ({
+      status: 'active' as const, max_users: [10, 5, 5, 15, 10, 8, 10][i] ?? 5, plan: ['Business', 'Starter', 'Starter', 'Pro', 'Business', 'Business', 'Business'][i] ?? 'Starter', created_at: isoIn(-(200 - i * 25)), ...c,
+    })),
     members: [
       ...school.members,
+      ...extra.map((x) => owner(x.company)),
       { company_id: cid, user_id: DEMO_USER.id, role: 'owner', full_name: DEMO_USER.fullName, email: DEMO_USER.email },
       { company_id: cid, user_id: 'demo-u2', role: 'hr', full_name: 'Shazia Parveen', email: 'shazia@alnoorfarms.pk' },
       { company_id: cid, user_id: 'demo-u3', role: 'manager', full_name: 'Muhammad Bilal', email: 'bilal@alnoorfarms.pk' },
     ],
     invites: [{ id: uid(), company_id: cid, email: 'usman@alnoorfarms.pk', role: 'employee', created_at: new Date().toISOString() }],
-    employees: [...school.employees, ...employees],
-    tables: mergeTables(school.tables, seedPoultry(cid, employees)),
+    employees: [...school.employees, ...employees, ...extra.flatMap((x) => x.employees)],
+    tables: [school.company, company, ...extra.map((x) => x.company)].reduce(
+      (acc, c, i) => mergeTables(acc, seedCrm(c.id, [...school.employees, ...employees, ...extra.flatMap((x) => x.employees)].filter((e) => e.company_id === c.id).slice(0, 5).map((e) => e.full_name), 300 + i)),
+      extra.reduce((acc, x) => mergeTables(acc, x.tables), mergeTables(school.tables, seedPoultry(cid, employees))),
+    ),
   }
 }
 
@@ -182,6 +196,9 @@ export function demoApi(): Api {
     async listInvites(cid) { return db.invites.filter((i) => i.company_id === cid && !i.accepted_at) },
     async createInvite(cid, email, role) {
       await wait()
+      const co = db.companies.find((c) => c.id === cid)
+      const used = db.members.filter((m) => m.company_id === cid).length + db.invites.filter((i) => i.company_id === cid && !i.accepted_at).length
+      if (co?.max_users && used >= co.max_users) throw new Error(`User limit reached: this company's plan allows ${co.max_users} users. Ask Bhulan to raise the limit.`)
       const e = email.trim().toLowerCase()
       if (db.invites.some((i) => i.company_id === cid && i.email === e)) throw new Error('This email is already invited.')
       db.invites.push({ id: uid(), company_id: cid, email: e, role, created_at: new Date().toISOString() })
@@ -246,6 +263,33 @@ export function demoApi(): Api {
     },
 
     t: demoTables(() => db, commit),
+
+    platform: {
+      async companies() {
+        return db.companies.map((company) => ({
+          company,
+          users: db.members.filter((m) => m.company_id === company.id).length,
+          invited: db.invites.filter((i) => i.company_id === company.id && !i.accepted_at).length,
+          employees: db.employees.filter((e) => e.company_id === company.id).length,
+        }))
+      },
+      async createCompany(i) {
+        await wait()
+        if (!i.name.trim()) throw new Error('Company name is required.')
+        const id = uid()
+        db.companies.push({ id, name: i.name.trim(), industry: i.industry, city: i.city || null, currency: 'PKR', status: 'active', max_users: i.maxUsers, plan: i.plan, created_at: new Date().toISOString() })
+        // The platform owner can open every client company; the client's owner gets a login invite.
+        db.members.push({ company_id: id, user_id: db.user!.id, role: 'owner', full_name: db.user!.fullName, email: db.user!.email })
+        if (i.ownerEmail.trim()) db.invites.push({ id: uid(), company_id: id, email: i.ownerEmail.trim().toLowerCase(), role: 'owner', created_at: new Date().toISOString() })
+        commit()
+        return id
+      },
+      async update(id, patch) {
+        await wait()
+        db.companies = db.companies.map((c) => (c.id === id ? { ...c, ...patch } : c))
+        commit()
+      },
+    },
   }
 }
 

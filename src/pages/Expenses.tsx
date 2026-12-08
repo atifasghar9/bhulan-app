@@ -6,6 +6,7 @@ import { can } from '../lib/types'
 import { Alert, ConfirmButton, Empty, Field, PageHead, Spinner } from '../components/ui'
 import { addMonths, monthEnd, monthLabel, monthStart, t, todayIso } from '../school/data'
 import { isPoultry, isSchool } from '../industries'
+import { verticalOf } from '../verticals'
 
 interface Expense { id: string; date: string; category: string; description?: string | null; paid_to?: string | null; amount: number; method: string; flock_id?: string | null }
 
@@ -30,7 +31,7 @@ export default function Expenses() {
     ])
     return { exp, income: fees.reduce((s, p) => s + Number(p.amount), 0), flocks }
   }, [cid, month, school, poultry])
-  const cats = school ? CATS.school : poultry ? CATS.poultry : CATS.default
+  const cats = verticalOf(company)?.expenseCats ?? (school ? CATS.school : poultry ? CATS.poultry : CATS.default)
   const blank = { date: todayIso(), category: cats[0], description: '', paid_to: '', amount: '' as number | '', method: 'cash', flock_id: '' }
   const [f, setF] = useState(blank)
   const [msg, setMsg] = useState('')

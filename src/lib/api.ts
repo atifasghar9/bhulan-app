@@ -13,6 +13,13 @@ export interface CompanyInput {
 }
 
 /** Everything the screens need. Two versions: live (Supabase) and demo (browser storage). */
+export interface PlatformCompany { company: Company; users: number; invited: number; employees: number }
+export interface PlatformApi {
+  companies(): Promise<PlatformCompany[]>
+  createCompany(i: { name: string; industry: string; city: string; ownerName: string; ownerEmail: string; maxUsers: number; plan: string }): Promise<string>
+  update(id: string, patch: Partial<Pick<Company, 'status' | 'max_users' | 'plan'>>): Promise<void>
+}
+
 export interface Api {
   mode: 'live' | 'demo'
   getUser(): Promise<AppUser | null>
@@ -48,6 +55,8 @@ export interface Api {
 
   /** Generic tables for industry modules. */
   t: Tables
+  /** Platform owner tools (Bhulan side). Demo only for now. */
+  platform?: PlatformApi
 }
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined

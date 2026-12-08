@@ -1,3 +1,4 @@
+import { greet } from '../i18n'
 import { Link, useNavigate } from 'react-router-dom'
 import { fmtDate, pkr } from '../lib/format'
 import { useCompany } from '../lib/session'
@@ -41,7 +42,7 @@ export default function PoultryDashboard() {
 
   return (
     <>
-      <PageHead title={`Assalam o Alaikum${user.fullName ? ', ' + user.fullName.split(' ')[0] : ''}`}
+      <PageHead title={greet(user.fullName)}
         sub={`${company.name} · ${new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}`}
         actions={<><Link to="/sales?tab=new" className="btn btn-ghost">Record sale</Link><Link to="/daily" className="btn btn-primary">Daily entry</Link></>} />
       <div className="kpis">

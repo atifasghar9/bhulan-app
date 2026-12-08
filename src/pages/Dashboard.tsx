@@ -1,3 +1,4 @@
+import { greet } from '../i18n'
 import { Link } from 'react-router-dom'
 import { api } from '../lib/api'
 import { cnicExpiry } from '../lib/cnic'
@@ -15,7 +16,7 @@ export default function Dashboard() {
     [company.id, canView],
   )
 
-  const hello = `Assalam o Alaikum${user.fullName ? ', ' + user.fullName.split(' ')[0] : ''}`
+  const hello = greet(user.fullName)
 
   if (!canView) {
     return (

@@ -1,0 +1,11 @@
+{
+  "appId": "com.bhulanerp.app",
+  "appName": "Bhulan ERP",
+  "webDir": "dist",
+  "server": {
+    "url": "https://app.bhulanerp.com",
+    "androidScheme": "https",
+    "allowNavigation": ["app.bhulanerp.com", "*.supabase.co"]
+  },
+  "android": { "backgroundColor": "#0B2033" }
+}

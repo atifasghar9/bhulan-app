@@ -1,3 +1,4 @@
+import { LangSwitch } from '../components/Layout'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api, exitDemo, liveAvailable, startDemo } from '../lib/api'
@@ -17,7 +18,7 @@ function AuthCard({ title, sub, children }: { title: string; sub?: string; child
         </ul>
       </div>
       <div className="auth-card">
-        <img src="./logo.png" alt="Bhulan ERP" className="auth-logo-sm" />
+        <div className="auth-top"><img src="./logo.png" alt="Bhulan ERP" className="auth-logo-sm" /><LangSwitch /></div>
         <h1>{title}</h1>
         {sub && <p className="muted">{sub}</p>}
         {api.mode === 'demo' && (

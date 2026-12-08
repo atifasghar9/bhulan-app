@@ -28,6 +28,9 @@ export interface Company {
   geo_lng?: number | null
   geo_radius_m?: number | null
   created_at?: string
+  status?: 'active' | 'suspended'
+  max_users?: number | null
+  plan?: string | null
 }
 
 export interface Membership {
