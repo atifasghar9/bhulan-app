@@ -1,4 +1,7 @@
-import { UR } from './i18n.ur'
+import { UR as UR_MAIN } from './i18n.ur'
+import { UR_ACTIVITY } from './i18n.ur.activity'
+
+const UR: Record<string, string> = { ...UR_ACTIVITY, ...UR_MAIN }
 
 export type Lang = 'en' | 'ur'
 const KEY = 'bhulan-lang'

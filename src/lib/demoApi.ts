@@ -9,6 +9,7 @@ import { seedManpower } from '../demo/manpower'
 import { seedCrm } from '../demo/crm'
 import { seedConstruction } from '../demo/construction'
 import { seedPoultry } from './demoPoultry'
+import { demoActivity, resetDemoActivity } from './activity'
 
 /**
  * Demo version: no server. Data lives in this browser only (localStorage),
@@ -125,6 +126,7 @@ function mergeTables(a: Record<string, Row[]>, b: Record<string, Row[]>) {
 
 export function resetDemo() {
   try { localStorage.removeItem(KEY) } catch { /* ignore */ }
+  resetDemoActivity()
 }
 
 export function demoApi(): Api {
@@ -263,6 +265,8 @@ export function demoApi(): Api {
     },
 
     t: demoTables(() => db, commit),
+
+    activity: demoActivity(() => db.companies, () => db.user?.id),
 
     platform: {
       async companies() {

@@ -1,4 +1,4 @@
-// Bhulan platform owner panel: create client companies, set user limits, suspend. Demo only for now.
+// Bhulan platform owner panel: client companies (create, user limits, suspend; demo only for now) and user activity.
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../lib/api'
@@ -9,10 +9,25 @@ import { INDUSTRIES } from '../lib/types'
 import { Alert, Badge, Field, PageHead, Spinner } from '../components/ui'
 import { Kpis } from '../generic/Dash'
 import { tr } from '../i18n'
+import ActivityPanel from './Activity'
 
 const PLANS = [{ name: 'Starter', users: 5 }, { name: 'Business', users: 15 }, { name: 'Pro', users: 50 }]
 
 export default function OwnerPanel() {
+  const [tab, setTab] = useState<'companies' | 'activity'>(api.platform ? 'companies' : 'activity')
+  return (
+    <>
+      <PageHead title={tr('Owner panel')} sub={tr('Only you (Bhulan) see this. Manage client companies and see who is using the app.')} />
+      <div className="tabs" style={{ marginBottom: 14 }}>
+        <button className={tab === 'companies' ? 'on' : ''} onClick={() => setTab('companies')}>{tr('Client companies')}</button>
+        <button className={tab === 'activity' ? 'on' : ''} onClick={() => setTab('activity')}>{tr('Activity & analytics')}</button>
+      </div>
+      {tab === 'companies' ? <Companies /> : <div className="owner-act"><ActivityPanel /></div>}
+    </>
+  )
+}
+
+function Companies() {
   const { selectCompany, refresh } = useCompany()
   const nav = useNavigate()
   const p = api.platform
@@ -35,8 +50,10 @@ export default function OwnerPanel() {
   const suspended = rows.filter((r) => r.company.status === 'suspended').length
   return (
     <>
-      <PageHead title={tr('Owner panel')} sub={tr('Only you (Bhulan) see this. You create each client company and its first login, set how many users it may have, and suspend it if needed.')}
-        actions={<button className="btn btn-primary" onClick={() => setOpen((o) => !o)}>+ {tr('New client company')}</button>} />
+      <div className="row-actions" style={{ justifyContent: 'space-between', marginBottom: 14 }}>
+        <p className="muted" style={{ margin: 0 }}>{tr('You create each client company and its first login, set how many users it may have, and suspend it if needed.')}</p>
+        <button className="btn btn-primary" onClick={() => setOpen((o) => !o)}>+ {tr('New client company')}</button>
+      </div>
       {msg && <Alert kind={msg.ok ? 'ok' : 'error'}>{msg.t}</Alert>}
       <Kpis items={[
         { label: 'Client companies', value: String(rows.length) },
