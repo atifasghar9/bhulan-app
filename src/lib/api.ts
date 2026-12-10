@@ -2,6 +2,7 @@ import type { AppUser, Company, Employee, EmployeeInput, Invite, Member, Members
 import { liveApi } from './liveApi'
 import { demoApi } from './demoApi'
 import type { Tables } from './tables'
+import type { ActivityApi } from './activity'
 
 export interface CheckResult { name: string; distance: number; check_in: string | null; check_out: string | null }
 
@@ -57,6 +58,8 @@ export interface Api {
   t: Tables
   /** Platform owner tools (Bhulan side). Demo only for now. */
   platform?: PlatformApi
+  /** Who is active, in which module, and usage numbers (owner panel). */
+  activity?: ActivityApi
 }
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined

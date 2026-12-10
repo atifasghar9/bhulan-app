@@ -154,6 +154,19 @@ export function liveApi(url: string, key: string): Api {
     },
 
     t: liveTables(sb),
+
+    activity: {
+      // Tracking must never get in the way, so errors are ignored (e.g. before migration 0007 is run).
+      async log(e) { try { await sb.from('activity_log').insert({ company_id: e.company_id, user_name: e.user_name, module: e.module.slice(0, 60), kind: e.kind }) } catch { /* ignore */ } },
+      async ping(e) { try { await sb.rpc('activity_ping', { p_company: e.company_id, p_user_name: e.user_name, p_module: e.module.slice(0, 60) }) } catch { /* ignore */ } },
+      async report(days) {
+        const [ev, pr] = await Promise.all([sb.rpc('activity_report', { p_days: days }), sb.rpc('activity_presence')])
+        if (ev.error) throw ev.error
+        if (pr.error) throw pr.error
+        return { events: ev.data ?? [], presence: pr.data ?? [] }
+      },
+      async isAdmin() { try { const { data } = await sb.rpc('is_platform_admin'); return data === true } catch { return false } },
+    },
   }
 }
 

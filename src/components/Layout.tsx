@@ -1,6 +1,6 @@
 import { lang, setLang, tr } from '../i18n'
-import { useState } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { api, exitDemo, liveAvailable } from '../lib/api'
 import { resetDemo } from '../lib/demoApi'
 import { useCompany } from '../lib/session'
@@ -8,6 +8,7 @@ import { ROLES, can } from '../lib/types'
 import { initials } from '../lib/format'
 import { isPoultry, isSchool } from '../industries'
 import { verticalOf } from '../verticals'
+import { useActivityTracker } from '../lib/activity'
 
 import { Icon } from './icons'
 
@@ -93,7 +94,18 @@ export default function Layout() {
     )
     all.push({ to: '/owner', label: 'Owner panel (Bhulan)', short: 'Owner', icon: Icon.owner, show: true })
   }
+  // The Bhulan platform owner sees the owner panel on the live site too (for user activity).
+  const [platformAdmin, setPlatformAdmin] = useState(false)
+  useEffect(() => { if (api.mode === 'live' && api.activity) void api.activity.isAdmin().then(setPlatformAdmin) }, [user.id])
+  if (api.mode === 'live' && platformAdmin) all.push({ to: '/owner', label: 'Owner panel (Bhulan)', short: 'Owner', icon: Icon.owner, show: true })
   const links = all.filter((l) => l.show)
+  // Which module the user is in, by the menu item that matches the address best.
+  const path = useLocation().pathname
+  const here = links.filter((l) => l.to === '/' ? path === '/' : path === l.to || path.startsWith(l.to + '/'))
+    .sort((a, b) => b.to.length - a.to.length)[0]
+  const moduleName = here?.label ?? (path.startsWith('/owner') ? 'Owner panel (Bhulan)' : path.split('/')[1] || 'Dashboard')
+  // Bhulan's own owner-panel visits are not counted as client usage.
+  useActivityTracker(path.startsWith('/owner') ? undefined : api.activity, company.id, user.id, user.fullName ?? user.email, moduleName)
   const [more, setMore] = useState(false)
 
   return (
