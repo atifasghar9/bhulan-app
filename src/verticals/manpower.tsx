@@ -5,10 +5,11 @@ import { errMsg, fmtDate, pkr } from '../lib/format'
 import { useCompany } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
 import { Alert, Badge, PageHead, Spinner } from '../components/ui'
-import { register, num, refLabel } from '../generic/registry'
+import { register, num, sum, refLabel } from '../generic/registry'
 import { Bars, Hello, Kpis, ListCard } from '../generic/Dash'
 import { monthStart, todayIso } from '../school/data'
 import { tr } from '../i18n'
+import { BarList, ChartCard, ColumnChart, lastMonths, monLabel, rsShort } from '../components/charts'
 import type { Ctx, Rec } from '../generic/types'
 import type { Vertical } from './types'
 
@@ -131,6 +132,18 @@ function ManpowerDashboard() {
         { label: 'Gross margin', value: pkr(billing - payroll), foot: `${Math.round(((billing - payroll) / Math.max(1, billing)) * 100)}% of billing` },
         { label: 'To collect', value: pkr(owe.reduce((s, x) => s + x.b, 0)), foot: `${owe.length} clients`, tone: 'red', to: '/x/mp_invoices' },
       ]} />
+      <div className="chart-row">
+        <ChartCard title="Invoiced per month" sub={tr('Invoices raised to clients, and how much was received')} to="/x/mp_invoices" link="Invoices">
+          <ColumnChart label="Invoiced per month" fmt={rsShort} rows={lastMonths(6).map((m) => {
+            const inv = d.mp_invoices.filter((i) => String(i.month).slice(0, 7) === m.slice(0, 7))
+            const v = inv.reduce((s, i) => s + invTotal(i), 0), got = sum(inv, 'received')
+            return { key: m, label: monLabel(m), value: v, tip: `${monLabel(m)}: ${pkr(v)} ${tr('invoiced')}, ${pkr(got)} ${tr('received')}` }
+          }).filter((x, i, a) => x.value > 0 || a.slice(0, i).some((y) => y.value > 0))} />
+        </ChartCard>
+        <ChartCard title="Staff posted vs required" sub={tr('By site')} to="/deployment" link="Deployment & billing">
+          <BarList fmt={(n) => `${n}%`} rows={d.mp_sites.map((s) => { const got = Math.min(num(s.required), deployed(d, s.id).length); return { key: s.id, label: String(s.name), value: Math.round((got / Math.max(1, num(s.required))) * 100), tip: `${got} / ${num(s.required)}` } }).sort((a, b) => a.value - b.value)} />
+        </ChartCard>
+      </div>
       <div className="grid-2">
         <Bars title="Billing by client (monthly)" rows={d.mp_clients.map((cl) => ({ label: String(cl.name), value: d.mp_sites.filter((s) => s.client_id === cl.id).reduce((s, x) => s + Math.min(num(x.required), deployed(d, x.id).length) * num(x.rate), 0) })).sort((a, b) => b.value - a.value)} fmt={pkr} />
         <div className="stack">

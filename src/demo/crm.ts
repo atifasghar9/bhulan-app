@@ -4,10 +4,7 @@ import { dayOf, int, pick, reseed, rnd, rows } from './kit'
 
 type Prof = { leads: [string, string, string, number][]; tasks: string[]; city: string }
 const P: Record<string, Prof> = {
-  'demo-school': { city: 'Multan', leads: [
-    ['Mr. Asad Mehmood', '', 'Admission for 2 children, Class 3 and 5', 90000], ['Mrs. Rubina Khalid', '', 'Admission enquiry, Prep class', 45000], ['Mr. Tahir Javed', '', 'Transfer from Lahore, Class 8', 60000],
-    ['Mrs. Saima Riaz', '', 'Wants school van route details', 30000], ['Mr. Naeem Akhtar', '', '3 siblings, asking sibling discount', 140000], ['Mrs. Kiran Asif', '', 'Class 1 admission test date', 45000],
-    ['Mr. Hamid Raza', '', 'Matric science group seats', 65000], ['Mrs. Nusrat Bibi', '', 'Fee concession request', 40000], ['Mr. Fawad Hussain', '', 'Visited campus, liked labs', 55000], ['Mrs. Amna Tariq', '', 'Montessori admission', 50000]],
+  'demo-school': { city: 'Multan', leads: [],
     tasks: ['Prepare December fee challans', 'Call parents of absent students', 'Book hall for annual result day', 'Order science lab chemicals', 'Update class 9 timetable', 'Submit staff EOBI list', 'Repair water cooler, junior block', 'Print mid-term papers', 'Parent-teacher meeting invitations', 'Check van fitness certificates'] },
   'demo-company': { city: 'Lahore', leads: [
     ['Haji Rafique', 'Rafique Chicken Traders', 'Wants 3,000 live birds every week', 1800000], ['Malik Shahbaz', 'Shahbaz Poultry Wholesale', 'Egg trays, 500 per day', 900000], ['Ch. Nadeem', 'Nadeem Commission Shop', 'Broiler rate for next flock', 1200000],
@@ -36,6 +33,46 @@ const P: Record<string, Prof> = {
     tasks: ['Police verification for 8 new guards', 'Renew weapon licences (3)', 'Deliver December invoices', 'Replace guard at Tarbela gate', 'Uniform issue to new joiners', 'Night surprise check, bank branches', 'Proposal for Giga Mall'] },
 }
 
+// Admission inquiries for the demo school: [child, parent, class, source, stage, note]
+const ADM: [string, string, string, string, string, string][] = [
+  ['Hassan Asad', 'Mr. Asad Mehmood', 'Class 3', 'Referral', 'inquiry', 'Two children, Class 3 and 5. Asked about sibling discount'],
+  ['Zainab Khalid', 'Mrs. Rubina Khalid', 'Prep', 'Facebook', 'inquiry', 'Wants to know about Montessori method'],
+  ['Ali Fawad', 'Mr. Fawad Hussain', 'Class 1', 'Banner / flyer', 'inquiry', 'Lives near the school, wants van service'],
+  ['Hoorain Tariq', 'Mrs. Amna Tariq', 'Play Group', 'WhatsApp', 'inquiry', 'Asked for fee structure on WhatsApp'],
+  ['Abdullah Javed', 'Mr. Tahir Javed', 'Class 4', 'Phone call', 'visit', 'Transfer from Lahore. Coming for campus visit'],
+  ['Fatima Riaz', 'Mrs. Saima Riaz', 'Nursery', 'Walk-in', 'visit', 'Visited, liked the play area'],
+  ['Ayesha Naeem', 'Mr. Naeem Akhtar', 'Class 2', 'Sibling in school', 'test', 'Elder brother already in Class 5'],
+  ['Muhammad Umar', 'Mr. Hamid Raza', 'Class 5', 'Referral', 'test', 'Admission test: English, Maths'],
+  ['Hania Asif', 'Mrs. Kiran Asif', 'Class 1', 'Facebook', 'offered', 'Passed test. Parents deciding by Friday'],
+  ['Ibrahim Saleem', 'Mr. Saleem Akhtar', 'Prep', 'Walk-in', 'offered', 'Asked to pay admission fee in two parts'],
+  ['Maryam Nusrat', 'Mrs. Nusrat Bibi', 'Class 3', 'Phone call', 'enrolled', 'Joined. Fee concession 10% approved'],
+  ['Usman Bilal', 'Mr. Bilal Ahmed', 'Nursery', 'Sibling in school', 'enrolled', 'Joined with sibling discount'],
+  ['Eman Zafar', 'Mrs. Sana Zafar', 'Class 2', 'Referral', 'enrolled', 'Joined after campus visit'],
+  ['Rayyan Shahid', 'Mr. Shahid Iqbal', 'Class 4', 'Facebook', 'enrolled', 'Transfer certificate received'],
+  ['Areeba Waqar', 'Mrs. Hina Waqar', 'Class 5', 'Banner / flyer', 'not_joined', 'Chose a school closer to home'],
+  ['Saad Kamran', 'Mr. Kamran Ali', 'Play Group', 'WhatsApp', 'not_joined', 'Fee too high for them'],
+]
+const FEE: Record<string, number> = { 'Play Group': 2500, Nursery: 2500, Prep: 2800, 'Class 1': 3200, 'Class 2': 3200, 'Class 3': 3500, 'Class 4': 3800, 'Class 5': 4000 }
+
+function seedAdmissions(cid: string, staff: string[]): Record<string, Row[]> {
+  const { id, C } = rows(cid, `${cid}-adm`)
+  const admissions: Row[] = [], follow: Row[] = []
+  const who = staff.length ? staff : ['Office']
+  ADM.forEach(([child_name, parent_name, class_for, source, stage, notes]) => {
+    const aId = id()
+    const open = !['enrolled', 'not_joined'].includes(stage)
+    admissions.push(C({
+      id: aId, child_name, parent_name, phone: `03${int(0, 4)}${int(0, 9)}-${int(1000000, 9999999)}`, class_for, source, stage,
+      prev_school: rnd() < 0.5 ? pick(['The Educators', 'Allied School', 'Govt. Primary School', 'Dar-e-Arqam', 'Home (first school)']) : null,
+      test_date: stage === 'visit' || stage === 'test' ? dayOf(int(0, 6)) : stage === 'offered' ? dayOf(-int(2, 6)) : null,
+      monthly_fee: FEE[class_for] ?? 3500, handled_by: pick(who), notes,
+    }))
+    follow.push(C({ id: id(), inquiry_id: aId, due: dayOf(-int(6, 20)), kind: 'Call', note: 'Shared fee structure and admission dates', done: true }))
+    if (open) follow.push(C({ id: id(), inquiry_id: aId, due: dayOf(int(-2, 4)), kind: stage === 'inquiry' ? pick(['Call', 'WhatsApp']) : stage === 'visit' ? 'Campus visit' : stage === 'test' ? 'Admission test' : 'Fee discussion', note: stage === 'offered' ? 'Confirm if they are joining' : stage === 'test' ? 'Remind about test time and syllabus' : stage === 'visit' ? 'Show classrooms and labs' : 'Invite for campus visit', done: false }))
+  })
+  return { admissions, admission_followups: follow }
+}
+
 export function seedCrm(cid: string, staff: string[], seedN: number): Record<string, Row[]> {
   const p = P[cid]
   if (!p) return {}
@@ -55,5 +92,6 @@ export function seedCrm(cid: string, staff: string[], seedN: number): Record<str
     const status = k % 4 === 0 ? 'done' : k % 3 === 0 ? 'doing' : 'todo'
     tasks.push(C({ id: id(), title, assigned_to: pick(who), due: dayOf(int(-3, 7)), priority: rnd() < 0.3 ? 'high' : 'normal', status, notes: null }))
   })
+  if (cid === 'demo-school') return { ...seedAdmissions(cid, who), tasks }
   return { crm_contacts: contacts, crm_followups: follow, tasks }
 }

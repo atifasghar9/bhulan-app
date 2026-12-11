@@ -6,8 +6,9 @@ import { useLoad } from '../lib/useLoad'
 import { Alert, Badge, Spinner } from '../components/ui'
 import { register, num, sum, refLabel } from '../generic/registry'
 import { Bars, Hello, Kpis, ListCard } from '../generic/Dash'
+import { ChartCard, ColumnChart, dayLabel, rsShort } from '../components/charts'
 import Pos from '../generic/Pos'
-import { monthStart, todayIso } from '../school/data'
+import { localIso, monthStart, todayIso } from '../school/data'
 import type { Ctx, Rec } from '../generic/types'
 import type { Vertical } from './types'
 
@@ -163,17 +164,20 @@ function RetailDashboard() {
         { label: 'Udhaar to collect', value: pkr(owe.reduce((s, x) => s + x.b, 0)), foot: `${owe.length} customers`, tone: 'red', to: '/x/rt_customers' },
         { label: 'Low stock', value: String(low.length), foot: 'Items to reorder', tone: low.length ? 'amber' : undefined, to: '/x/products' },
       ]} />
-      <div className="grid-2">
+      <div className="chart-row">
+        <ChartCard title="Sales per day, last 2 weeks" to="/x/rt_sales" link="All sales">
+          <ColumnChart rows={Array.from({ length: 14 }, (_, i) => dayOffset(i - 13)).map((day) => { const v = sum(d.rt_sales.filter((s) => s.date === day), 'total'); return { key: day, label: dayLabel(day), value: v, tip: `${dayLabel(day)}: ${pkr(v)}` } })} fmt={rsShort} label="Sales per day, last 2 weeks" />
+        </ChartCard>
         <Bars title="Best sellers this week" rows={[...top.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([label, value]) => ({ label, value }))} fmt={pkr} />
-        <div className="stack">
-          <ListCard title="Udhaar: who owes" to="/x/rt_customers" items={owe.slice(0, 6).map(({ c, b }) => ({ key: c.id, to: `/x/rt_customers/${c.id}`, main: String(c.name), sub: String(c.phone ?? ''), right: <Badge tone="red">{pkr(b)}</Badge> }))} />
-          <ListCard title="Reorder soon" to="/x/products" items={low.slice(0, 6).map((p) => ({ key: p.id, to: `/x/products/${p.id}`, main: String(p.name), sub: `${num(p.stock)} ${p.unit ?? ''} left`, right: <Badge tone="amber">Reorder</Badge> }))} empty="Stock is fine" />
-        </div>
+      </div>
+      <div className="grid-2">
+        <ListCard title="Udhaar: who owes" to="/x/rt_customers" items={owe.slice(0, 6).map(({ c, b }) => ({ key: c.id, to: `/x/rt_customers/${c.id}`, main: String(c.name), sub: String(c.phone ?? ''), right: <Badge tone="red">{pkr(b)}</Badge> }))} />
+        <ListCard title="Reorder soon" to="/x/products" items={low.slice(0, 6).map((p) => ({ key: p.id, to: `/x/products/${p.id}`, main: String(p.name), sub: `${num(p.stock)} ${p.unit ?? ''} left`, right: <Badge tone="amber">Reorder</Badge> }))} empty="Stock is fine" />
       </div>
     </>
   )
 }
-function dayOffset(n: number) { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10) }
+function dayOffset(n: number) { const d = new Date(); d.setDate(d.getDate() + n); return localIso(d) }
 
 const PosPage = () => <Pos cfg={{ title: 'Point of sale', items: 'rt_products', nameKey: 'name', priceKey: 'price', stockKey: 'stock', codeKey: 'barcode', groupKey: 'category', sales: 'rt_sales', lines: 'rt_sale_lines', customers: 'rt_customers', prefix: 'INV' }} />
 

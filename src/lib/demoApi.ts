@@ -25,7 +25,7 @@ interface Db {
   tables: Record<string, Row[]>
 }
 
-const KEY = 'bhulan-demo-v11'
+const KEY = 'bhulan-demo-v12'
 const DEMO_USER: AppUser = { id: 'demo-user', email: 'demo@bhulanerp.com', fullName: 'Kamran Ahmed' }
 
 export const uid = () =>
@@ -103,6 +103,8 @@ function seed(): Db {
 }
 
 function load(): Db {
+  // Drop sample data saved by older versions of the demo, so the browser does not keep two copies.
+  try { for (const k of Object.keys(localStorage)) if (/^bhulan-demo-v\d+$/.test(k) && k !== KEY) localStorage.removeItem(k) } catch { /* ignore */ }
   try {
     const raw = localStorage.getItem(KEY)
     if (raw) return JSON.parse(raw) as Db
