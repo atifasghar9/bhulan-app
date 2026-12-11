@@ -678,3 +678,19 @@ html[dir="rtl"] .kpi::before { inset: 0 0 0 auto; }
 .lc-x span, .lc-tip small, .vbar-label, .vbar-num, .lc-axis span { direction: ltr; unicode-bidi: isolate; }
 .chart-hbars li { grid-template-columns: minmax(90px, 38%) 1fr minmax(36px, auto); }
 .chart-hbars .hbar-num { white-space: nowrap; }
+/* Student attendance: spelled-out choices, everyone present by default */
+.att-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+.att-chip b { font-variant-numeric: tabular-nums; }
+.att-legend { display: inline-flex; align-items: center; gap: 5px; margin-inline-end: 10px; font-size: 13px; font-weight: 500; }
+.att-hint { margin: 0; padding: 8px 16px; background: var(--mint); color: #05664f; font-size: 13px; border-bottom: 1px solid var(--line); }
+.att-seg .att-short { display: none; }
+.att-seg button { min-width: 72px; }
+.att-list li.att-row-absent { background: #fff6f5; }
+.att-list li.att-row-late { background: #fffaf0; }
+.att-list li.att-row-leave { background: #f4f7fc; }
+.att-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+@media (max-width: 640px) {
+  .att-seg .att-long { display: none; }
+  .att-seg .att-short { display: inline; }
+  .att-seg button { min-width: 38px; }
+}
