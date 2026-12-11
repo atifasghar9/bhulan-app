@@ -26,7 +26,7 @@ export default function IdCards() {
   if (error) return <Alert>{error}</Alert>
   const classes = data!.classes
   const noPhoto = students.filter((s) => !s.photo).length
-  const session = (() => { const d = new Date(); const y = d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1; return `${y}-${String(y + 1).slice(2)}` })()
+  const session = sessionLabel()
 
   return (
     <>
@@ -57,11 +57,14 @@ export default function IdCards() {
   )
 }
 
-function IdCard({ s, cls, session }: { s: Student; cls?: SClass; session: string }) {
+/** School session such as "2026-27" (sessions start in April). */
+export function sessionLabel() { const d = new Date(); const y = d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1; return `${y}-${String(y + 1).slice(2)}` }
+
+export function IdCard({ s, cls, session }: { s: Student; cls?: SClass; session: string }) {
   const { company } = useCompany()
   const qr = useMemo(() => qrDataUrl(studentQr(s.id), 3), [s.id])
   return (
-    <div className="idcard">
+    <div className="idcard" dir="ltr" translate="no">
       <div className="idcard-head">
         {company.logo ? <img src={company.logo} alt="" /> : <span className="idcard-mono">{company.name.slice(0, 1)}</span>}
         <div><strong>{company.name}</strong><span>{company.city || ''}{company.phone ? ` · ${company.phone}` : ''}</span></div>

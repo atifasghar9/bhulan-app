@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { errMsg, fmtDate, pkr } from '../lib/format'
+import { IdCard, sessionLabel } from './IdCards'
 import { Photo, PhotoInput } from '../components/PhotoInput'
 import { useCompany } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
@@ -104,6 +105,9 @@ export default function StudentView() {
               ['Address', s.address], ['Class teacher', cls?.class_teacher], ['Notes', s.notes],
             ] as [string, string | null | undefined][]).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v || '-'}</dd></div>)}
           </dl>
+          <div className="card-head" style={{ marginTop: 14 }}><h2>ID card</h2><Link to={`/students/cards?ids=${s.id}`} className="small">Print ID card</Link></div>
+          <div className="idcard-preview"><IdCard s={s} cls={cls} session={sessionLabel()} /></div>
+          <p className="muted small">Scan the QR code at the gate to mark attendance.</p>
         </section>
 
         <section className="card">

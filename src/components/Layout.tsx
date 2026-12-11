@@ -63,6 +63,7 @@ export default function Layout() {
     ? [
         { to: '/', label: 'Dashboard', short: 'Home', icon: Icon.home, show: true, main: true },
         { to: '/students', label: 'Students', short: 'Students', icon: Icon.cap, show: staff, main: true },
+        { to: '/students/cards', label: 'ID cards (QR)', short: 'ID cards', icon: Icon.scan, show: staff },
         { to: '/attendance', label: 'Attendance', short: 'Attend', icon: Icon.check, show: staff, main: true },
         { to: '/fees', label: 'Fees', short: 'Fees', icon: Icon.cash, show: staff, main: true },
         { to: '/exams', label: 'Exams & results', short: 'Exams', icon: Icon.book, show: staff, main: true },

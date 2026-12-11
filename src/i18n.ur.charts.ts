@@ -99,4 +99,14 @@ export const UR_CHARTS: Record<string, string> = {
   "This date is a Sunday.": "یہ تاریخ اتوار کی ہے۔",
   "Attendance saved for": "حاضری سیو ہو گئی",
   "away": "غیر حاضر",
+  // ID cards
+  "Student ID cards with QR code": "QR کوڈ والے طلبہ کے آئی ڈی کارڈ",
+  "All cards": "تمام کارڈ",
+  "Print cards for one class or the whole school, 10 per A4 page.": "ایک کلاس یا پورے سکول کے کارڈ پرنٹ کریں، ایک A4 صفحے پر 10۔",
+  "Scan the QR at the gate to mark attendance in seconds.": "گیٹ پر QR اسکین کریں، حاضری سیکنڈوں میں لگ جائے گی۔",
+  "Print ID cards": "آئی ڈی کارڈ پرنٹ کریں",
+  "ID cards (QR)": "آئی ڈی کارڈ (QR)",
+  "ID card": "آئی ڈی کارڈ",
+  "Print ID card": "آئی ڈی کارڈ پرنٹ کریں",
+  "Scan the QR code at the gate to mark attendance.": "حاضری کے لیے گیٹ پر QR کوڈ اسکین کریں۔",
 }
