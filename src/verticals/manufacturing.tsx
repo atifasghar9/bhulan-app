@@ -9,6 +9,7 @@ import { register, num, sum, refLabel } from '../generic/registry'
 import { Bars, Hello, Kpis, ListCard } from '../generic/Dash'
 import { monthStart, todayIso } from '../school/data'
 import { tr } from '../i18n'
+import { ChartCard, ColumnChart, dayLabel, lastDays, lastMonths, monLabel, rsShort } from '../components/charts'
 import type { Ctx, Rec } from '../generic/types'
 import type { Vertical } from './types'
 
@@ -139,6 +140,14 @@ function MfgDashboard() {
         { label: 'Sales orders pending', value: String(pend.length), foot: pkr(pend.reduce((s, x) => s + num(x.qty) * num(x.rate), 0)), tone: 'amber', to: '/x/mfg_sales' },
         { label: 'Finished goods value', value: pkr((c.mfg_products ?? []).reduce((s, p) => s + num(p.stock) * num(p.price), 0)), to: '/x/mfg_products' },
       ]} />
+      <div className="chart-row">
+        <ChartCard title="Units made per day" sub={tr('Last 4 weeks, finished orders')} to="/production" link="Production board">
+          <ColumnChart label="Units made per day" fmt={(n) => n.toLocaleString()} rows={lastDays(28).map((day) => { const v = sum((c.mfg_orders ?? []).filter((o) => o.status === 'done' && String(o.done_on ?? o.date) === day), 'qty'); return { key: day, label: dayLabel(day), value: v, tip: `${dayLabel(day)}: ${v.toLocaleString()} ${tr('units')}` } })} />
+        </ChartCard>
+        <ChartCard title="Sales orders per month" to="/x/mfg_sales" link="Sales orders">
+          <ColumnChart label="Sales orders per month" fmt={rsShort} rows={lastMonths(6).map((m) => { const v = (c.mfg_sales ?? []).filter((x) => String(x.date).slice(0, 7) === m.slice(0, 7)).reduce((s, x) => s + num(x.qty) * num(x.rate), 0); return { key: m, label: monLabel(m), value: v, tip: `${monLabel(m)}: ${pkr(v)}` } }).filter((x, i, a) => x.value > 0 || a.slice(0, i).some((y) => y.value > 0))} />
+        </ChartCard>
+      </div>
       <div className="grid-2">
         <Bars title="Production this month (units)" rows={byProduct} fmt={(n) => n.toLocaleString()} />
         <div className="stack">

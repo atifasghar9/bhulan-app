@@ -10,6 +10,7 @@ import { Bars, Hello, Kpis, ListCard } from '../generic/Dash'
 import Pos from '../generic/Pos'
 import { monthStart, todayIso } from '../school/data'
 import { tr } from '../i18n'
+import { ChartCard, ColumnChart, LineChart, dayLabel, lastDays, rsShort } from '../components/charts'
 import type { Rec } from '../generic/types'
 import type { Vertical } from './types'
 
@@ -144,6 +145,18 @@ function HotelDashboard() {
         { label: 'Restaurant this month', value: pkr(food), foot: `Today ${pkr(sum(d.orders.filter((o) => o.date === td), 'total'))}`, to: '/x/htl_orders' },
         { label: 'Rooms to clean', value: String(d.rooms.filter((r) => r.status === 'cleaning').length), tone: 'amber', to: '/rooms' },
       ]} />
+      <div className="chart-row">
+        <ChartCard title="Occupancy, last 2 weeks" sub={tr('Rooms with guests each night')} to="/rooms" link="Room board">
+          <LineChart label="Occupancy, last 2 weeks" min={0} max={100} fmt={(n) => `${Math.round(n)}%`} points={lastDays(14).map((day) => {
+            const n = d.bookings.filter((b) => ['in', 'out'].includes(String(b.status)) && String(b.check_in) <= day && String(b.check_out) > day).length
+            const pct = Math.min(100, Math.round((n / Math.max(1, d.rooms.length)) * 100))
+            return { key: day, label: dayLabel(day), value: pct, tip: `${pct}% (${n}/${d.rooms.length} ${tr('rooms')})` }
+          })} />
+        </ChartCard>
+        <ChartCard title="Restaurant sales per day" sub={tr('Last 2 weeks')} to="/x/htl_orders" link="Orders">
+          <ColumnChart label="Restaurant sales per day" fmt={rsShort} rows={lastDays(14).map((day) => { const v = sum(d.orders.filter((o) => o.date === day), 'total'); return { key: day, label: dayLabel(day), value: v, tip: `${dayLabel(day)}: ${pkr(v)}` } })} />
+        </ChartCard>
+      </div>
       <div className="grid-2">
         <Bars title="Most ordered dishes this month" rows={[...top.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([label, value]) => ({ label, value }))} />
         <div className="stack">

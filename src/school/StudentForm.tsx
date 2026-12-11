@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { formatCnic, isValidCnic } from '../lib/cnic'
 import { errMsg, pkr } from '../lib/format'
 import { useCompany } from '../lib/session'
@@ -15,6 +15,7 @@ const blank: F = {
 
 export default function StudentForm() {
   const { id } = useParams()
+  const [qs] = useSearchParams()
   const { company } = useCompany()
   const nav = useNavigate()
   const [f, setF] = useState<F>(blank)
@@ -32,7 +33,13 @@ export default function StudentForm() {
       } else {
         const nums = students.map((s) => Number(s.admission_no?.match(/(\d+)$/)?.[1])).filter((n) => !Number.isNaN(n))
         const prefix = students.find((s) => s.admission_no)?.admission_no?.replace(/\d+$/, '') || 'ADM-'
-        setF((x) => ({ ...x, admission_no: prefix + String((Math.max(0, ...nums) || 0) + 1).padStart(4, '0'), class_id: classes[0]?.id ?? '' }))
+        // Coming from an admission inquiry: fill in what the school already knows.
+        const want = (qs.get('class') ?? '').toLowerCase()
+        const cls = (want && classes.find((c) => c.name.toLowerCase() === want)) || classes[0]
+        setF((x) => ({
+          ...x, admission_no: prefix + String((Math.max(0, ...nums) || 0) + 1).padStart(4, '0'), class_id: cls?.id ?? '',
+          full_name: qs.get('name') ?? x.full_name, father_name: qs.get('father') ?? x.father_name, guardian_phone: qs.get('phone') ?? x.guardian_phone,
+        }))
       }
       setLoading(false)
     }).catch((e) => { setError(errMsg(e)); setLoading(false) })

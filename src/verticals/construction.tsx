@@ -9,6 +9,7 @@ import { register, num, sum, refLabel } from '../generic/registry'
 import { Hello, Kpis, ListCard } from '../generic/Dash'
 import { monthStart, todayIso } from '../school/data'
 import { tr } from '../i18n'
+import { ChartCard, ColumnChart, dayLabel, lastDays, lastMonths, monLabel, rsShort } from '../components/charts'
 import type { Ctx, Rec } from '../generic/types'
 import type { Vertical } from './types'
 
@@ -185,6 +186,18 @@ function ConstructionDashboard() {
         { label: 'Spent this month', value: pkr(monthCost), foot: 'Labour, material, site costs' },
         { label: 'To receive from clients', value: pkr(pending.reduce((s, b) => s + num(b.amount) - num(b.received), 0)), foot: `${pending.length} bills`, tone: 'red', to: '/x/con_client_bills' },
       ]} />
+      <div className="chart-row">
+        <ChartCard title="Labour on site per day" sub={tr('Last 2 weeks, all sites')} to="/labour" link="Labour attendance">
+          <ColumnChart label="Labour on site per day" rows={lastDays(14).map((day) => { const n = (c.con_attendance ?? []).filter((a) => a.date === day && a.status !== 'absent').length; return { key: day, label: dayLabel(day), value: n, tip: `${dayLabel(day)}: ${n} ${tr('workers')}` } })} />
+        </ChartCard>
+        <ChartCard title="Spent per month" sub={tr('Labour, material, site costs')}>
+          <ColumnChart label="Spent per month" fmt={rsShort} rows={lastMonths(6).map((m) => {
+            const inM = (d: unknown) => String(d).slice(0, 7) === m.slice(0, 7)
+            const v = sum((c.con_attendance ?? []).filter((a) => inM(a.date)), 'wage') + (c.con_mat_moves ?? []).filter((x) => inM(x.date) && x.type === 'received').reduce((s, x) => s + num(x.qty) * num(x.rate), 0) + sum((c.con_site_exp ?? []).filter((e) => inM(e.date)), 'amount')
+            return { key: m, label: monLabel(m), value: v, tip: `${monLabel(m)}: ${pkr(v)}` }
+          }).filter((x, i, a) => x.value > 0 || a.slice(0, i).some((y) => y.value > 0))} />
+        </ChartCard>
+      </div>
       <div className="grid-2">
         <section className="card">
           <h2>{tr('Budget vs cost by site')}</h2>

@@ -6,20 +6,26 @@ import { useLoad } from '../lib/useLoad'
 import { Alert, Badge, Empty, PageHead, Spinner } from '../components/ui'
 import { cnicExpiry } from '../lib/cnic'
 import { api } from '../lib/api'
-import { balances, className, loadCore, monthEnd, monthLabel, monthStart, t, todayIso, type Attendance, type Invoice, type Payment } from './data'
+import { BarList, ChartCard, ColumnChart, LineChart, dayLabel, monLabel, rsShort } from '../components/charts'
+import { ADM_STAGES } from '../shared/admissions'
+import { tr } from '../i18n'
+import { addMonths, balances, className, loadCore, localIso, monthEnd, monthLabel, monthStart, t, todayIso, type Attendance, type Invoice, type Payment } from './data'
 
 export default function SchoolDashboard() {
   const { company, user } = useCompany()
   const cid = company.id
   const today = todayIso(), month = monthStart(today)
   const { data, error, loading } = useLoad(async () => {
-    const [core, inv, pay, att, exp, staff] = await Promise.all([
+    const from = new Date(); from.setDate(from.getDate() - 30)
+    const [core, inv, pay, attAll, exp, staff, adm] = await Promise.all([
       loadCore(cid), t.list<Invoice>('fee_invoices', cid), t.list<Payment>('fee_payments', cid),
-      t.list<Attendance>('student_attendance', cid, { eq: { date: today } }),
+      t.list<Attendance>('student_attendance', cid, { gte: ['date', localIso(from)] }),
       t.list<{ amount: number }>('expenses', cid, { gte: ['date', month], lte: ['date', monthEnd(month)] }),
       api.listEmployees(cid),
+      // Admissions are in the demo only for now.
+      api.mode === 'demo' ? t.list<{ id: string; stage: string }>('admissions', cid) : Promise.resolve([]),
     ])
-    return { ...core, inv, pay, att, exp, staff }
+    return { ...core, inv, pay, att: attAll.filter((a) => a.date === today), attAll, exp, staff, adm }
   }, [cid])
   if (loading) return <Spinner />
   if (error) return <Alert>{error}</Alert>
@@ -36,6 +42,17 @@ export default function SchoolDashboard() {
   const cnicAlerts = d.staff.filter((e) => e.status === 'active' && ['expired', 'urgent'].includes(cnicExpiry(e.cnic_expiry).level))
   const perClass = d.classes.map((c) => ({ c, n: active.filter((s) => s.class_id === c.id).length }))
   const maxN = Math.max(1, ...perClass.map((x) => x.n))
+  // Graphs: attendance per school day, fees collected per month.
+  const days = new Map<string, { p: number; n: number }>()
+  for (const a of d.attAll) { const x = days.get(a.date) ?? { p: 0, n: 0 }; x.n++; if (a.status === 'present' || a.status === 'late') x.p++; days.set(a.date, x) }
+  const attPts = [...days.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, x]) => ({ key: date, label: dayLabel(date), value: Math.round((x.p / x.n) * 100), tip: `${Math.round((x.p / x.n) * 100)}% ${tr('present')} (${x.p}/${x.n})` }))
+  const attLow = attPts.length ? Math.max(0, Math.floor((Math.min(...attPts.map((p) => p.value)) - 5) / 10) * 10) : 0
+  const months = Array.from({ length: 6 }, (_, i) => addMonths(month, i - 5)).filter((m) => d.inv.some((i) => i.month === m) || d.pay.some((p) => monthStart(p.paid_on) === m))
+  const feeCols = months.map((m) => {
+    const got = d.pay.filter((p) => monthStart(p.paid_on) === m).reduce((s, p) => s + Number(p.amount), 0)
+    const billed = d.inv.filter((i) => i.month === m).reduce((s, i) => s + Number(i.amount), 0)
+    return { key: m, label: monLabel(m), value: got, tip: `${monthLabel(m)}: ${pkr(got)} ${tr('collected')}${billed ? ` (${Math.round((got / billed) * 100)}% ${tr('of challans')})` : ''}` }
+  })
 
   return (
     <>
@@ -47,6 +64,14 @@ export default function SchoolDashboard() {
         <Link to="/attendance" className={'kpi' + (d.att.length ? '' : ' kpi-amber')}><span className="kpi-label">Present today</span><span className="kpi-value">{d.att.length ? `${Math.round((present / d.att.length) * 100)}%` : '-'}</span><span className="kpi-foot">{d.att.length ? `${absent} absent` : 'Not marked yet'}</span></Link>
         <Link to="/fees?tab=payments" className="kpi"><span className="kpi-label">Collected in {monthLabel(month).split(' ')[0]}</span><span className="kpi-value kpi-money pos">{pkr(collected)}</span><span className="kpi-foot">{billedMonth ? `${Math.round((collected / billedMonth) * 100)}% of this month’s challans` : 'No challans yet'}</span></Link>
         <Link to="/fees" className={'kpi' + (pending ? ' kpi-red' : '')}><span className="kpi-label">Pending fees</span><span className="kpi-value kpi-money">{pkr(pending)}</span><span className="kpi-foot">{defaulters.length} students</span></Link>
+      </div>
+      <div className="chart-row">
+        <ChartCard title="Attendance, last 4 weeks" sub={tr('Students present each school day')} to="/attendance" link="Attendance">
+          <LineChart points={attPts} min={attLow} max={100} fmt={(n) => `${n}%`} label="Attendance, last 4 weeks" />
+        </ChartCard>
+        <ChartCard title="Fees collected per month" sub={tr('Money received from parents, with share of challans')} to="/fees?tab=payments" link="Payments">
+          <ColumnChart rows={feeCols} fmt={rsShort} label="Fees collected per month" />
+        </ChartCard>
       </div>
       <div className="grid-2">
         <section className="card">
@@ -77,6 +102,11 @@ export default function SchoolDashboard() {
               ))}
             </ul>
           </section>
+          {d.adm.length > 0 && (
+            <ChartCard title="Admissions" to="/crm" link="Admissions board">
+              <BarList rows={ADM_STAGES.map((st) => ({ key: st.value, label: tr(st.label), value: d.adm.filter((a) => a.stage === st.value).length }))} />
+            </ChartCard>
+          )}
           {cnicAlerts.length > 0 && (
             <Alert kind="error"><strong>Staff CNIC:</strong> {cnicAlerts.map((e) => e.full_name).join(', ')} {cnicAlerts.length > 1 ? 'have' : 'has'} an expired or expiring CNIC. <Link to="/employees?cnic=urgent">Check staff</Link></Alert>
           )}

@@ -87,7 +87,7 @@ export default function Pos({ cfg }: { cfg: PosConfig }) {
   return (
     <>
       <PageHead title={tr(cfg.title)} actions={cfg.codeKey ? <button className="btn btn-primary" onClick={() => setScan(true)}>📷 {tr('Scan')}</button> : undefined} />
-      <div className="pos">
+      <div className="pos-screen">
         <section className="card pos-items">
           <form className="inline-form two" style={cfg.codeKey ? undefined : { gridTemplateColumns: "1fr" }} onSubmit={(e) => { e.preventDefault(); if (q && cfg.codeKey && /^[0-9A-Za-z-]{4,}$/.test(q) && byCode(q)) return }}>
             <input ref={box} autoFocus placeholder={tr(cfg.codeKey ? 'Search or type / scan barcode' : 'Search')} value={q} onChange={(e) => setQ(e.target.value)} />

@@ -89,7 +89,7 @@ export default function Layout() {
     // Shared demo modules: CRM and tasks for every industry, owner panel for the platform owner.
     const at = Math.max(1, all.findIndex((l) => l.to === '/expenses'))
     all.splice(at, 0,
-      { to: '/crm', label: 'Customers (CRM)', short: 'CRM', icon: Icon.crm, show: staff },
+      school ? { to: '/crm', label: 'Admissions', short: 'Admissions', icon: Icon.crm, show: staff } : { to: '/crm', label: 'Customers (CRM)', short: 'CRM', icon: Icon.crm, show: staff },
       { to: '/tasks', label: 'Tasks', short: 'Tasks', icon: Icon.task, show: true },
     )
     all.push({ to: '/owner', label: 'Owner panel (Bhulan)', short: 'Owner', icon: Icon.owner, show: true })

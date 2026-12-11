@@ -38,7 +38,7 @@ import Loans, { LoanView } from './hr/Loans'
 import Payroll, { Payslip } from './hr/Payroll'
 import { EntityList, EntityView } from './generic/EntityPages'
 import { VERTICALS, verticalOf } from './verticals'
-import { Pipeline, TaskBoard } from './shared/crm'
+import { CrmHome, TaskBoard } from './shared/crm'
 import OwnerPanel from './owner/OwnerPanel'
 import { can } from './lib/types'
 
@@ -109,7 +109,7 @@ function Gate() {
         <Route path="/payroll/slip/:id" element={<Payslip />} />
         <Route path="/loans" element={<Loans />} />
         <Route path="/loans/:id" element={<LoanView />} />
-        <Route path="/crm" element={<Pipeline />} />
+        <Route path="/crm" element={<CrmHome />} />
         <Route path="/owner" element={<OwnerPanel />} />
         <Route path="/tasks" element={<TaskBoard />} />
         <Route path="/x/:key" element={<EntityList />} />

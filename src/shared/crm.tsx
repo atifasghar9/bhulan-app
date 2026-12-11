@@ -10,6 +10,15 @@ import { register, num } from '../generic/registry'
 import { todayIso } from '../school/data'
 import { tr } from '../i18n'
 import type { Rec } from '../generic/types'
+import { BarList, ChartCard, rsShort } from '../components/charts'
+import { isSchool } from '../industries'
+import { AdmissionsBoard } from './admissions'
+
+/** The /crm page: schools get admissions, every other business gets the sales pipeline. */
+export function CrmHome() {
+  const { company } = useCompany()
+  return isSchool(company) ? <AdmissionsBoard /> : <Pipeline />
+}
 
 const today = () => todayIso()
 export const STAGES = [
@@ -50,7 +59,7 @@ register(
   },
 )
 
-export function Pipeline() {
+function Pipeline() {
   const { company } = useCompany()
   const cid = company.id
   const [tick, setTick] = useState(0)
@@ -68,11 +77,20 @@ export function Pipeline() {
   }
   const due = data!.follow.filter((f) => !f.done && String(f.due) <= today())
   const nameOf = (id: unknown) => String(data!.contacts.find((c) => c.id === id)?.name ?? '')
+  const open = data!.contacts.filter((c) => ['lead', 'contacted', 'quote'].includes(String(c.stage)))
   return (
     <>
       <PageHead title={tr('Sales pipeline (CRM)')} sub={tr('Every customer and lead, from first call to won. Move cards along as the deal moves.')}
         actions={<><Link to="/x/crm_contacts" className="btn btn-ghost">{tr('List view')}</Link><Link to="/x/crm_contacts?new=1" className="btn btn-primary">+ {tr('New lead')}</Link></>} />
       {err && <Alert>{err}</Alert>}
+      <div className="chart-row">
+        <ChartCard title="Deal value at each stage" sub={`${tr('Open deals')}: ${pkr(open.reduce((s, r) => s + num(r.value), 0))}`}>
+          <BarList rows={STAGES.map((s) => ({ key: s.value, label: tr(s.label), value: data!.contacts.filter((c) => c.stage === s.value).reduce((t, c) => t + num(c.value), 0) }))} fmt={rsShort} />
+        </ChartCard>
+        <ChartCard title="Where leads come from">
+          <BarList rows={[...new Set(data!.contacts.map((c) => String(c.source ?? '')).filter(Boolean))].map((src) => ({ label: tr(src), value: data!.contacts.filter((c) => c.source === src).length })).sort((a, b) => b.value - a.value)} />
+        </ChartCard>
+      </div>
       {due.length > 0 && (
         <div className="card due-card">
           <strong>{tr('Follow up today')} ({due.length})</strong>

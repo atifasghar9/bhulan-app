@@ -6,6 +6,9 @@ import { useLoad } from '../lib/useLoad'
 import { Alert, Badge, Empty, PageHead, Spinner } from '../components/ui'
 import { monthStart } from '../school/data'
 import { loadLoans } from '../hr/loans'
+import { ChartCard, ColumnChart, LineChart, dayLabel, monLabel, rsShort } from '../components/charts'
+import { addMonths } from '../school/data'
+import { tr } from '../i18n'
 import { addDays, ageLabel, eggStock, flockStats, loadFarm, n0, receivables, shedName, stock, todayIso } from './data'
 
 export default function PoultryDashboard() {
@@ -39,6 +42,18 @@ export default function PoultryDashboard() {
     + d.moves.filter((m) => m.qty > 0 && m.date >= month).reduce((s, m) => s + Number(m.qty) * Number(m.rate), 0)
     + d.salaries.filter((p) => p.paid_on >= month).reduce((s, p) => s + Number(p.net), 0)
   const requests = d.loans.filter((l) => l.status === 'requested').length
+  // Graphs: eggs per day (last 4 weeks) and sales per month (last 6 months).
+  const since = addDays(today, -27)
+  const eggDays = new Map<string, number>()
+  for (const r of d.daily) if (r.date >= since && r.date <= today && (r.eggs_a || r.eggs_b || r.eggs_broken)) eggDays.set(r.date, (eggDays.get(r.date) ?? 0) + r.eggs_a + r.eggs_b + r.eggs_broken)
+  const eggPts = [...eggDays.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, v]) => ({ key: date, label: dayLabel(date), value: v, tip: `${n0(v)} ${tr('eggs')}` }))
+  const deathDays = new Map<string, number>()
+  for (const r of d.daily) if (r.date >= since && r.date <= today) deathDays.set(r.date, (deathDays.get(r.date) ?? 0) + r.mortality)
+  const deathPts = [...deathDays.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, v]) => ({ key: date, label: dayLabel(date), value: v, tip: `${dayLabel(date)}: ${v} ${tr('deaths')}` }))
+  const saleCols = Array.from({ length: 6 }, (_, i) => addMonths(month, i - 5)).map((m) => {
+    const v = d.sales.filter((x) => x.date >= m && x.date < addMonths(m, 1)).reduce((t, x) => t + Number(x.amount), 0)
+    return { key: m, label: monLabel(m), value: v, tip: `${monLabel(m)}: ${pkr(v)}` }
+  }).filter((x, i, a) => x.value > 0 || a.slice(0, i).some((y) => y.value > 0))
 
   return (
     <>
@@ -50,6 +65,11 @@ export default function PoultryDashboard() {
         <Link to="/daily" className={'kpi' + (doneToday < active.length ? ' kpi-amber' : '')}><span className="kpi-label">Today’s entries</span><span className="kpi-value">{doneToday}/{active.length}</span><span className="kpi-foot">{deathsToday} deaths reported today</span></Link>
         <Link to="/sales" className="kpi"><span className="kpi-label">Eggs</span><span className="kpi-value">{n0(eggsLast)}</span><span className="kpi-foot">{eggDay === today ? 'today' : eggDay ? fmtDate(eggDay) : 'no entry'} · {n0(eggStock(d))} trays in stock</span></Link>
         <Link to="/sales?tab=dues" className={'kpi' + (due ? ' kpi-red' : '')}><span className="kpi-label">To receive</span><span className="kpi-value kpi-money">{pkr(due)}</span><span className="kpi-foot">{dues.length} traders</span></Link>
+      </div>
+      <div className={'chart-row' + (eggPts.length > 1 ? ' chart-row-3' : '')}>
+        {eggPts.length > 1 && <ChartCard title="Eggs per day" sub={tr('Last 4 weeks, all layer flocks')} to="/daily" link="Daily entry"><LineChart points={eggPts} fmt={n0} label="Eggs per day" /></ChartCard>}
+        <ChartCard title="Deaths per day" sub={tr('Last 4 weeks, all active flocks')}><ColumnChart rows={deathPts} label="Deaths per day" /></ChartCard>
+        <ChartCard title="Sales per month" to="/sales" link="Sales"><ColumnChart rows={saleCols} fmt={rsShort} label="Sales per month" /></ChartCard>
       </div>
       <div className="grid-2">
         <section className="card table-card">
