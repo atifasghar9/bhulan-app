@@ -694,3 +694,8 @@ html[dir="rtl"] .kpi::before { inset: 0 0 0 auto; }
   .att-seg .att-short { display: inline; }
   .att-seg button { min-width: 38px; }
 }
+/* ID card previews (dashboard, student profile) */
+.idcard-promo-body { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.idcard-promo-points { margin: 0; padding-inline-start: 18px; display: grid; gap: 6px; font-size: 13px; color: var(--muted); flex: 1 1 160px; }
+.idcard-preview { margin: 4px 0 8px; }
+.idcard-promo .idcard, .idcard-preview .idcard { max-width: 100%; }

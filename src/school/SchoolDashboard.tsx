@@ -9,6 +9,7 @@ import { api } from '../lib/api'
 import { BarList, ChartCard, ColumnChart, LineChart, dayLabel, monLabel, rsShort } from '../components/charts'
 import { ADM_STAGES } from '../shared/admissions'
 import { tr } from '../i18n'
+import { IdCard, sessionLabel } from './IdCards'
 import { addMonths, balances, className, loadCore, localIso, monthEnd, monthLabel, monthStart, t, todayIso, type Attendance, type Invoice, type Payment } from './data'
 
 export default function SchoolDashboard() {
@@ -88,6 +89,22 @@ export default function SchoolDashboard() {
           )}
         </section>
         <div className="stack">
+          {active.length > 0 && (
+            <section className="card idcard-promo">
+              <div className="card-head"><h2>{tr('Student ID cards with QR code')}</h2><Link to="/students/cards" className="small">{tr('All cards')}</Link></div>
+              <div className="idcard-promo-body">
+                <IdCard s={active[0]} cls={d.classes.find((c) => c.id === active[0].class_id)} session={sessionLabel()} />
+                <ul className="idcard-promo-points">
+                  <li>{tr('Print cards for one class or the whole school, 10 per A4 page.')}</li>
+                  <li>{tr('Scan the QR at the gate to mark attendance in seconds.')}</li>
+                </ul>
+              </div>
+              <div className="row-actions start">
+                <Link to="/students/cards" className="btn btn-primary">{tr('Print ID cards')}</Link>
+                <Link to="/attendance/scan" className="btn btn-ghost">{tr('Scan ID cards')}</Link>
+              </div>
+            </section>
+          )}
           <section className="card">
             <div className="card-head"><h2>This month</h2><Link to="/expenses" className="small">Expenses</Link></div>
             <div className="money-row"><span>Fees collected</span><strong className="pos">{pkr(collected)}</strong></div>
