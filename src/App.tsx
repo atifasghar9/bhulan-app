@@ -26,7 +26,14 @@ import IdCards from './school/IdCards'
 import ScanAttendance from './school/ScanAttendance'
 import CheckIn from './pages/CheckIn'
 import StaffAttendance from './pages/StaffAttendance'
-import { isPoultry, isSchool } from './industries'
+import { isPoultry, isSchool, isShop } from './industries'
+import ShopDashboard from './shop/ShopDashboard'
+import Wallets from './shop/Wallets'
+import Agent from './shop/Agent'
+import ShopSales from './shop/ShopSales'
+import ShopExpenses from './shop/ShopExpenses'
+import Savings from './shop/Savings'
+import CashCheck from './shop/CashCheck'
 import PoultryDashboard from './poultry/PoultryDashboard'
 import Flocks from './poultry/Flocks'
 import FlockView from './poultry/FlockView'
@@ -47,6 +54,7 @@ function Home() {
   if (!role || !can.viewEmployees(role)) return <Dashboard />
   if (isSchool(company)) return <SchoolDashboard />
   if (isPoultry(company)) return <PoultryDashboard />
+  if (isShop(company)) return <ShopDashboard />
   const v = verticalOf(company)
   if (v) return <v.Dashboard />
   return <Dashboard />
@@ -105,6 +113,12 @@ function Gate() {
         <Route path="/health" element={<HealthSchedule />} />
         <Route path="/store" element={<Store />} />
         <Route path="/sales" element={<Sales />} />
+        <Route path="/shop/wallets" element={<Wallets />} />
+        <Route path="/shop/agent" element={<Agent />} />
+        <Route path="/shop/sales" element={<ShopSales />} />
+        <Route path="/shop/expenses" element={<ShopExpenses />} />
+        <Route path="/shop/savings" element={<Savings />} />
+        <Route path="/shop/cash" element={<CashCheck />} />
         <Route path="/payroll" element={<Payroll />} />
         <Route path="/payroll/slip/:id" element={<Payslip />} />
         <Route path="/loans" element={<Loans />} />
