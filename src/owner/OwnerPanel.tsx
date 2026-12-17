@@ -9,7 +9,7 @@ import { INDUSTRIES, ROLES, type Company, type Role } from '../lib/types'
 import { Alert, Badge, Field, PageHead, Spinner } from '../components/ui'
 import { Kpis } from '../generic/Dash'
 import { tr } from '../i18n'
-import ActivityPanel from './Activity'
+import ActivityPanel, { ago } from './Activity'
 
 const PLANS = [{ name: 'Starter', users: 5 }, { name: 'Business', users: 15 }, { name: 'Pro', users: 50 }]
 
@@ -79,6 +79,7 @@ function Companies() {
   const [busy, setBusy] = useState(false)
   const [share, setShare] = useState<{ company: string; name: string; email: string; password: string } | null>(null)
   const [logins, setLogins] = useState<string | null>(null)
+  const [rename, setRename] = useState<{ id: string; name: string } | null>(null)
   const blank = { name: '', industry: INDUSTRIES[0], city: '', ownerName: '', ownerEmail: '', password: '', plan: 'Starter', maxUsers: 5 }
   const [f, setF] = useState(blank)
   const { data, error, loading } = useLoad(() => (p ? p.companies() : Promise.resolve([])), [tick])
@@ -136,7 +137,15 @@ function Companies() {
               const used = users + invited, full = !!c.max_users && used >= c.max_users
               return (
                 <tr key={c.id} className="no-click">
-                  <td data-label={tr('Company')}><strong>{c.name}</strong><br /><small className="muted">{c.city ?? ''}{c.created_at ? ` · ${tr('since')} ${fmtDate(c.created_at.slice(0, 10))}` : ''}</small></td>
+                  <td data-label={tr('Company')}>
+                    {rename?.id === c.id ? (
+                      <span className="row-gap">
+                        <input value={rename.name} onChange={(e) => setRename({ id: c.id, name: e.target.value })} aria-label={tr('Company name')} />
+                        <button className="btn btn-sm btn-primary" disabled={rename.name.trim().length < 2} onClick={() => { const n = rename.name.trim(); setRename(null); void act(() => p.update(c.id, { name: n }), `${tr('Renamed to')} ${n}`) }}>{tr('Save')}</button>
+                        <button className="btn btn-sm btn-ghost" onClick={() => setRename(null)}>{tr('Cancel')}</button>
+                      </span>
+                    ) : <><strong>{c.name}</strong> <button className="btn btn-sm btn-ghost" onClick={() => setRename({ id: c.id, name: c.name })}>{tr('Rename')}</button></>}
+                    <br /><small className="muted">{c.city ?? ''}{c.created_at ? ` · ${tr('since')} ${fmtDate(c.created_at.slice(0, 10))}` : ''}</small></td>
                   <td data-label={tr('Industry')}>{tr(c.industry ?? '')}</td>
                   <td data-label={tr('Plan')}>{tr(c.plan ?? '-')}</td>
                   <td data-label={tr('Users')} className="num">
@@ -196,13 +205,16 @@ function Logins({ company, onShare, onChange }: { company: Company; onShare: (s:
       {msg && <Alert>{msg}</Alert>}
       {loading && !data ? <Spinner /> : error ? <Alert>{error}</Alert> : (
         <table className="table">
-          <thead><tr><th>{tr('Name')}</th><th>{tr('Email')}</th><th>{tr('Role')}</th><th /></tr></thead>
+          <thead><tr><th>{tr('Name')}</th><th>{tr('Email')}</th><th>{tr('Role')}</th><th>{tr('Last login')}</th><th>{tr('Last seen')}</th><th>{tr('Location')}</th><th /></tr></thead>
           <tbody>
             {data!.map((u) => (
               <tr key={u.user_id} className="no-click">
                 <td data-label={tr('Name')}>{u.full_name || '-'}</td>
                 <td data-label={tr('Email')}>{u.email}</td>
                 <td data-label={tr('Role')}>{tr(ROLES.find((r) => r.value === u.role)?.label ?? u.role)}</td>
+                <td data-label={tr('Last login')}>{u.last_login ? <span title={new Date(u.last_login).toLocaleString()}>{ago(u.last_login)}</span> : <span className="muted">{tr('Never')}</span>}</td>
+                <td data-label={tr('Last seen')}>{u.last_seen ? <span title={new Date(u.last_seen).toLocaleString()}>{ago(u.last_seen)}</span> : '–'}</td>
+                <td data-label={tr('Location')}>{[u.city, u.country].filter(Boolean).join(', ') || '–'}{u.device && <><br /><small className="muted">{u.device}</small></>}</td>
                 <td className="row-actions">
                   {reset?.id === u.user_id ? (
                     <span className="row-gap">

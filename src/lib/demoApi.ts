@@ -292,7 +292,11 @@ export function demoApi(): Api {
         return id
       },
       async users(cid) {
-        return db.members.filter((m) => m.company_id === cid).map((m) => ({ user_id: m.user_id, full_name: m.full_name ?? null, email: m.email ?? null, role: m.role }))
+        return db.members.filter((m) => m.company_id === cid).map((m, i) => {
+          const t = (mins: number) => new Date(Date.now() - mins * 60_000).toISOString()
+          return { user_id: m.user_id, full_name: m.full_name ?? null, email: m.email ?? null, role: m.role,
+            last_login: t(90 + i * 600), last_seen: t(3 + i * 300), city: i % 2 ? 'Lahore' : 'Multan', country: 'Pakistan', device: i % 2 ? 'Windows PC, Chrome' : 'Android (app)' }
+        })
       },
       async addLogin(cid, i) {
         await wait()

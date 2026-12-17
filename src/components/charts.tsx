@@ -145,3 +145,49 @@ export function lastMonths(n: number): string[] {
   }
   return out
 }
+
+/** Colours for donut slices: Bhulan teal and sand first, then easy-to-tell-apart partners. */
+export const DONUT_COLORS = ['#047567', '#d4a64a', '#2f80b7', '#e07a5f', '#7a5ea8', '#5fb894', '#13314b', '#c2577a']
+
+/** A donut (ring) chart with the total in the middle and a legend. Hover or tap a slice or legend row. */
+export function Donut({ rows, fmt = String, center, label }: { rows: Point[]; fmt?: (n: number) => string; center?: string; label: string }) {
+  const [hot, setHot] = useState<number | null>(null)
+  const list = rows.filter((r) => r.value > 0)
+  const total = list.reduce((s, r) => s + r.value, 0)
+  if (!total) return <p className="muted">{tr('No data yet')}</p>
+  const gap = list.length > 1 ? 0.8 : 0
+  let at = 0
+  const segs = list.map((r, i) => {
+    const pct = (r.value / total) * 100
+    const s = { r, i, pct, start: at, len: Math.max(0.01, pct - gap), color: DONUT_COLORS[i % DONUT_COLORS.length] }
+    at += pct
+    return s
+  })
+  const h = hot != null ? segs[hot] : null
+  return (
+    <div className="donut-wrap" onPointerLeave={() => setHot(null)}>
+      <div className="donut" role="img" aria-label={`${tr(label)}: ${list.map((r) => `${r.label} ${fmt(r.value)}`).join(', ')}`}>
+        <svg viewBox="0 0 42 42">
+          <circle cx="21" cy="21" r="15.915" fill="none" stroke="var(--line)" strokeWidth="6" />
+          {segs.map((s) => (
+            <circle key={s.r.key ?? s.r.label} cx="21" cy="21" r="15.915" fill="none" stroke={s.color}
+              strokeWidth={hot === s.i ? 7.4 : 6} strokeDasharray={`${s.len} ${100 - s.len}`} strokeDashoffset={25 - s.start}
+              className="donut-seg" style={{ opacity: hot == null || hot === s.i ? 1 : 0.35 }}
+              onPointerEnter={() => setHot(s.i)} onPointerDown={() => setHot(s.i)} />
+          ))}
+        </svg>
+        <div className="donut-mid">
+          <strong>{h ? fmt(h.r.value) : center ?? fmt(total)}</strong>
+          <span>{h ? `${h.r.label} · ${Math.round(h.pct)}%` : tr('Total')}</span>
+        </div>
+      </div>
+      <ul className="donut-legend">
+        {segs.map((s) => (
+          <li key={s.r.key ?? s.r.label} className={hot === s.i ? 'hot' : ''} onPointerEnter={() => setHot(s.i)} onPointerDown={() => setHot(s.i)} title={s.r.tip}>
+            <i style={{ background: s.color }} /><span className="dl-label">{s.r.label}</span><span className="dl-num">{fmt(s.r.value)}</span><span className="dl-pct">{Math.round(s.pct)}%</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
