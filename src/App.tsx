@@ -1,7 +1,7 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { SessionProvider, useSession } from './lib/session'
 import Layout from './components/Layout'
-import { Login, Signup, ForgotPassword, ResetPassword } from './pages/Auth'
+import { Login, ForgotPassword, ResetPassword } from './pages/Auth'
 import CreateCompany from './pages/CreateCompany'
 import Dashboard from './pages/Dashboard'
 import Employees from './pages/Employees'
@@ -68,7 +68,6 @@ function Gate() {
     return (
       <Routes>
         <Route path="/login" element={<Login />} />
-        <Route path="/signup" element={<Signup />} />
         <Route path="/forgot" element={<ForgotPassword />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
