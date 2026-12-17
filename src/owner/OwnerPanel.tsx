@@ -10,6 +10,8 @@ import { Alert, Badge, Field, PageHead, Spinner } from '../components/ui'
 import { Kpis } from '../generic/Dash'
 import { tr } from '../i18n'
 import ActivityPanel, { ago } from './Activity'
+import { CompanyMark } from '../components/Layout'
+import { fitImage } from '../lib/image'
 
 const PLANS = [{ name: 'Starter', users: 5 }, { name: 'Business', users: 15 }, { name: 'Pro', users: 50 }]
 
@@ -80,7 +82,7 @@ function Companies() {
   const [share, setShare] = useState<{ company: string; name: string; email: string; password: string } | null>(null)
   const [logins, setLogins] = useState<string | null>(null)
   const [rename, setRename] = useState<{ id: string; name: string } | null>(null)
-  const blank = { name: '', industry: INDUSTRIES[0], city: '', ownerName: '', ownerEmail: '', password: '', plan: 'Starter', maxUsers: 5 }
+  const blank = { name: '', industry: INDUSTRIES[0], city: '', ownerName: '', ownerEmail: '', password: '', plan: 'Starter', maxUsers: 5, logo: null as string | null }
   const [f, setF] = useState(blank)
   const { data, error, loading } = useLoad(() => (p ? p.companies() : Promise.resolve([])), [tick])
   if (!p) return <Alert kind="info">{tr('The owner panel is not available.')}</Alert>
@@ -92,7 +94,8 @@ function Companies() {
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setMsg(null); setBusy(true)
     try {
-      await p.createCompany(f)
+      const newId = await p.createCompany(f)
+      if (f.logo) { try { await p.update(newId, { logo: f.logo }) } catch { /* logo can be added later */ } }
       setShare({ company: f.name.trim(), name: f.ownerName.trim(), email: f.ownerEmail.trim().toLowerCase(), password: f.password })
       setF(blank); setOpen(false); reload(); await refresh()
     } catch (er) { setMsg({ ok: false, t: errMsg(er) }) }
@@ -125,6 +128,9 @@ function Companies() {
             <Field label={tr("Client owner's name")}><input value={f.ownerName} onChange={(e) => setF({ ...f, ownerName: e.target.value })} /></Field>
             <Field label={tr("Client owner's email (their login)")}><input type="email" required value={f.ownerEmail} onChange={(e) => setF({ ...f, ownerEmail: e.target.value })} /></Field>
             <PasswordField value={f.password} onChange={(v) => setF({ ...f, password: v })} />
+            <Field label={tr('Client logo')} hint={tr('Shows inside their app instead of Bhulan')}>
+              <LogoPick value={f.logo} onChange={(logo) => setF({ ...f, logo })} />
+            </Field>
           </div>
           <div className="row-actions"><button type="button" className="btn btn-ghost" onClick={() => setOpen(false)}>{tr('Cancel')}</button><button className="btn btn-primary" disabled={busy}>{busy ? tr('Creating…') : tr('Create company and login')}</button></div>
         </form>
@@ -144,8 +150,20 @@ function Companies() {
                         <button className="btn btn-sm btn-primary" disabled={rename.name.trim().length < 2} onClick={() => { const n = rename.name.trim(); setRename(null); void act(() => p.update(c.id, { name: n }), `${tr('Renamed to')} ${n}`) }}>{tr('Save')}</button>
                         <button className="btn btn-sm btn-ghost" onClick={() => setRename(null)}>{tr('Cancel')}</button>
                       </span>
-                    ) : <><strong>{c.name}</strong> <button className="btn btn-sm btn-ghost" onClick={() => setRename({ id: c.id, name: c.name })}>{tr('Rename')}</button></>}
-                    <br /><small className="muted">{c.city ?? ''}{c.created_at ? ` · ${tr('since')} ${fmtDate(c.created_at.slice(0, 10))}` : ''}</small></td>
+                    ) : (
+                      <div className="co-cell">
+                        <CompanyMark company={c} small />
+                        <div className="co-text">
+                          <strong>{c.name}</strong>
+                          <small className="muted">{[c.city, c.created_at && `${tr('since')} ${fmtDate(c.created_at.slice(0, 10))}`].filter(Boolean).join(' · ')}</small>
+                          <span className="co-tools">
+                            <button className="btn btn-xs btn-ghost" onClick={() => setRename({ id: c.id, name: c.name })}>{tr('Rename')}</button>
+                            <LogoPick value={c.logo ?? null} compact onChange={(logo) => act(() => p.update(c.id, { logo }), logo ? `${c.name}: ${tr('logo saved')}` : `${c.name}: ${tr('logo removed')}`)} />
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                  </td>
                   <td data-label={tr('Industry')}>{tr(c.industry ?? '')}</td>
                   <td data-label={tr('Plan')}>{tr(c.plan ?? '-')}</td>
                   <td data-label={tr('Users')} className="num">
@@ -156,13 +174,13 @@ function Companies() {
                     </div>
                   </td>
                   <td data-label={tr('Status')}>{c.status === 'suspended' ? <Badge tone="red">{tr('Suspended')}</Badge> : <Badge tone="green">{tr('Active')}</Badge>}</td>
-                  <td className="row-actions">
+                  <td className="actions-cell"><div className="row-actions">
                     <button className="btn btn-sm btn-ghost" onClick={() => setLogins(logins === c.id ? null : c.id)}>{tr('Logins')}</button>
                     {demo && <button className="btn btn-sm btn-ghost" onClick={() => { selectCompany(c.id); nav('/') }}>{tr('Open')}</button>}
                     {c.status === 'suspended'
                       ? <button className="btn btn-sm btn-primary" onClick={() => act(() => p.update(c.id, { status: 'active' }), `${c.name} ${tr('is active again.')}`)}>{tr('Re-activate')}</button>
                       : <button className="btn btn-sm btn-danger-ghost" onClick={() => act(() => p.update(c.id, { status: 'suspended' }), `${c.name} ${tr('suspended: its users can no longer open its data.')}`)}>{tr('Suspend')}</button>}
-                  </td>
+                  </div></td>
                 </tr>
               )
             })}
@@ -215,7 +233,7 @@ function Logins({ company, onShare, onChange }: { company: Company; onShare: (s:
                 <td data-label={tr('Last login')}>{u.last_login ? <span title={new Date(u.last_login).toLocaleString()}>{ago(u.last_login)}</span> : <span className="muted">{tr('Never')}</span>}</td>
                 <td data-label={tr('Last seen')}>{u.last_seen ? <span title={new Date(u.last_seen).toLocaleString()}>{ago(u.last_seen)}</span> : '–'}</td>
                 <td data-label={tr('Location')}>{[u.city, u.country].filter(Boolean).join(', ') || '–'}{u.device && <><br /><small className="muted">{u.device}</small></>}</td>
-                <td className="row-actions">
+                <td className="actions-cell"><div className="row-actions">
                   {reset?.id === u.user_id ? (
                     <span className="row-gap">
                       <input value={reset.pw} minLength={8} onChange={(e) => setReset({ id: u.user_id, pw: e.target.value })} aria-label="New password" />
@@ -223,7 +241,7 @@ function Logins({ company, onShare, onChange }: { company: Company; onShare: (s:
                       <button className="btn btn-sm btn-ghost" onClick={() => setReset(null)}>{tr('Cancel')}</button>
                     </span>
                   ) : <button className="btn btn-sm btn-ghost" onClick={() => setReset({ id: u.user_id, pw: makePassword() })}>{tr('Reset password')}</button>}
-                </td>
+                </div></td>
               </tr>
             ))}
           </tbody>
@@ -240,5 +258,20 @@ function Logins({ company, onShare, onChange }: { company: Company; onShare: (s:
         <button className="btn btn-primary" disabled={busy}>{tr('Add login')}</button>
       </form>
     </section>
+  )
+}
+
+/** Pick a logo image (kept small, transparent background kept). */
+function LogoPick({ value, onChange, compact }: { value: string | null; onChange: (v: string | null) => void; compact?: boolean }) {
+  const [err, setErr] = useState('')
+  return (
+    <span className={'logo-pick' + (compact ? ' compact' : '')}>
+      {!compact && value && <img src={value} alt="" />}
+      <label className={'btn btn-ghost ' + (compact ? 'btn-xs' : 'btn-sm')}>{value ? tr('Change logo') : tr('Upload logo')}
+        <input type="file" accept="image/*" hidden onChange={async (e) => { const file = e.target.files?.[0]; e.target.value = ''; if (!file) return; setErr(''); try { onChange(await fitImage(file, 320)) } catch (er) { setErr(errMsg(er)) } }} />
+      </label>
+      {value && <button type="button" className={'btn btn-danger-ghost ' + (compact ? 'btn-xs' : 'btn-sm')} onClick={() => onChange(null)}>{tr('Remove')}</button>}
+      {err && <span className="field-error">{err}</span>}
+    </span>
   )
 }

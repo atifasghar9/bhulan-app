@@ -4,6 +4,7 @@ import { useCompany } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
 import { Alert, ConfirmButton, Empty, Field, PageHead, Spinner } from '../components/ui'
 import { tr } from '../i18n'
+import { ReceiptInput, ReceiptLink, saveReceipt } from '../components/Receipt'
 import { WalletSetup } from './Wallets'
 import { SALE_CATS, cashWallet, loadShop, monthStart, t, todayIso, totals, type ShopData } from './data'
 
@@ -38,7 +39,7 @@ export default function ShopSales() {
                 {list.slice(0, 300).map((s) => (
                   <tr key={s.id} className="no-click">
                     <td data-label="Sale"><strong>{s.category}</strong>{s.item && <> · {s.item}</>}{Number(s.qty) !== 1 && <span className="muted"> × {Number(s.qty)}</span>}
-                      <span className="muted block small">{[!day && fmtDate(s.date), d.wallets.find((w) => w.id === s.wallet_id)?.name, s.note].filter(Boolean).join(' · ')}</span></td>
+                      <span className="muted block small">{[!day && fmtDate(s.date), d.wallets.find((w) => w.id === s.wallet_id)?.name, s.note].filter(Boolean).join(' · ')}</span><ReceiptLink companyId={company.id} id={s.receipt_id} /></td>
                     <td data-label="Amount" className="num">{pkr(s.amount)}</td>
                     <td data-label="Profit" className="num pos">{pkr(Number(s.amount) - Number(s.cost))}</td>
                     <td className="num"><ConfirmButton className="btn btn-sm btn-danger-ghost" label="×" confirmLabel="Delete?" onConfirm={async () => { await t.remove('shop_sales', s.id); reload() }} /></td>
@@ -60,6 +61,7 @@ function NewSale({ d, onDone }: { d: ShopData; onDone: () => void }) {
   const [f, setF] = useState(blank)
   const [msg, setMsg] = useState('')
   const [ok, setOk] = useState('')
+  const [receipt, setReceipt] = useState<string | null>(null)
   const items = [...new Set(d.sales.filter((s) => s.category === f.category && s.item).map((s) => s.item!))]
   const num = (k: 'qty' | 'amount' | 'cost') => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value === '' ? '' : Number(e.target.value) })
   const pages = /photo|print/i.test(f.category)
@@ -67,9 +69,10 @@ function NewSale({ d, onDone }: { d: ShopData; onDone: () => void }) {
   async function save(e: FormEvent) {
     e.preventDefault(); setMsg(''); setOk('')
     try {
-      await t.insert('shop_sales', company.id, [{ date: f.date, category: f.category, item: f.item.trim() || null, qty: Number(f.qty) || 1, amount: Number(f.amount) || 0, cost: Number(f.cost) || 0, wallet_id: f.wallet_id, note: f.note.trim() || null }])
+      const receipt_id = await saveReceipt(company.id, receipt)
+      await t.insert('shop_sales', company.id, [{ receipt_id, date: f.date, category: f.category, item: f.item.trim() || null, qty: Number(f.qty) || 1, amount: Number(f.amount) || 0, cost: Number(f.cost) || 0, wallet_id: f.wallet_id, note: f.note.trim() || null }])
       setOk(`${f.category} ${pkr(Number(f.amount))} ${tr('saved')}.`)
-      setF({ ...blank, category: f.category, wallet_id: f.wallet_id, date: f.date })
+      setF({ ...blank, category: f.category, wallet_id: f.wallet_id, date: f.date }); setReceipt(null)
       onDone()
     } catch (er) { setMsg(errMsg(er)) }
   }
@@ -92,6 +95,7 @@ function NewSale({ d, onDone }: { d: ShopData; onDone: () => void }) {
           <Field label="Date"><input type="date" required value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>
         </div>
         {f.amount !== '' && <div className="money-row total"><span>{tr('Profit')}</span><strong className="pos">{pkr((Number(f.amount) || 0) - (Number(f.cost) || 0))}</strong></div>}
+        <ReceiptInput value={receipt} onChange={setReceipt} />
         <button className="btn btn-primary btn-block">Save sale</button>
       </form>
     </section>

@@ -167,7 +167,7 @@ export function liveApi(url: string, key: string): Api {
         return r.companyId as string
       },
       async update(id, patch) {
-        const { error } = await sb.rpc('admin_update_company', { p_id: id, p_status: patch.status ?? null, p_plan: patch.plan ?? null, p_max_users: patch.max_users ?? null, ...(patch.name ? { p_name: patch.name } : {}) })
+        const { error } = await sb.rpc('admin_update_company', { p_id: id, p_status: patch.status ?? null, p_plan: patch.plan ?? null, p_max_users: patch.max_users ?? null, ...(patch.name ? { p_name: patch.name } : {}), ...(patch.logo !== undefined ? { p_logo: patch.logo ?? '' } : {}) })
         if (error) throw new Error(error.message)
       },
       async users(cid) {

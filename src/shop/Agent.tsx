@@ -4,6 +4,7 @@ import { useCompany } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
 import { Alert, ConfirmButton, Empty, Field, PageHead, Spinner } from '../components/ui'
 import { tr } from '../i18n'
+import { ReceiptInput, ReceiptLink, saveReceipt } from '../components/Receipt'
 import { WalletSetup } from './Wallets'
 import { AGENT_KINDS, KIND_LABEL, agentDeltas, balance, cashWallet, isEWallet, loadShop, n0, signed, t, todayIso, totals, type ShopData, type TxnKind } from './data'
 
@@ -39,7 +40,7 @@ export default function Agent() {
                 {list.slice(0, 300).map((x) => (
                   <tr key={x.id} className="no-click">
                     <td data-label="Entry"><strong>{KIND_LABEL[x.kind]}</strong> <span className="muted">· {d.wallets.find((w) => w.id === x.wallet_id)?.name}</span>
-                      <span className="muted block small">{[!day && fmtDate(x.date), x.customer, x.tid && `TID ${x.tid}`, x.source === 'sms' && 'SMS', x.note].filter(Boolean).join(' · ')}</span></td>
+                      <span className="muted block small">{[!day && fmtDate(x.date), x.customer, x.tid && `TID ${x.tid}`, x.source === 'sms' && 'SMS', x.note].filter(Boolean).join(' · ')}</span><ReceiptLink companyId={company.id} id={x.receipt_id} /></td>
                     <td data-label="Amount" className="num">{pkr(x.amount)}</td>
                     <td data-label="Earned" className="num pos">{Number(x.fee) + Number(x.commission) ? pkr(Number(x.fee) + Number(x.commission)) : '-'}</td>
                     <td className="num"><ConfirmButton className="btn btn-sm btn-danger-ghost" label="×" confirmLabel="Delete?" onConfirm={async () => { await t.remove('shop_txns', x.id); reload() }} /></td>
@@ -62,6 +63,7 @@ function NewTxn({ d, onDone }: { d: ShopData; onDone: () => void }) {
   const [f, setF] = useState(blank)
   const [msg, setMsg] = useState('')
   const [ok, setOk] = useState('')
+  const [receipt, setReceipt] = useState<string | null>(null)
   const kind = AGENT_KINDS.find((k) => k.value === f.kind)!
   const amt = Number(f.amount) || 0, fee = Number(f.fee) || 0
   const eff = agentDeltas(f.kind, amt, kind.dir === 'none' ? 0 : fee)
@@ -74,14 +76,15 @@ function NewTxn({ d, onDone }: { d: ShopData; onDone: () => void }) {
     if (tid && d.txns.some((x) => x.tid === tid)) { setMsg(`${tr('Transaction ID')} ${tid} ${tr('is already recorded. It was not saved again.')}`); return }
     if (kind.dir !== 'none' && !cash) { setMsg(tr('Add a cash drawer wallet first (Wallets page).')); return }
     try {
-      await t.insert('shop_txns', company.id, [{
+      const receipt_id = await saveReceipt(company.id, receipt)
+      await t.insert('shop_txns', company.id, [{ receipt_id,
         date: f.date, kind: f.kind, wallet_id: f.wallet_id, wallet_delta: eff.wallet,
         other_wallet_id: kind.dir === 'none' ? null : cash!.id, other_delta: eff.cash,
         amount: amt, fee: kind.dir === 'none' ? 0 : fee, commission: kind.dir === 'none' ? 0 : Number(f.commission) || 0,
         tid: tid || null, customer: f.customer.trim() || null, note: f.note.trim() || null, source: 'manual',
       }])
       setOk(`${kind.label} ${pkr(amt)} ${tr('saved')}.`)
-      setF({ ...blank, kind: f.kind, wallet_id: f.wallet_id, date: f.date })
+      setF({ ...blank, kind: f.kind, wallet_id: f.wallet_id, date: f.date }); setReceipt(null)
       onDone()
     } catch (er) { setMsg(errMsg(er)) }
   }
@@ -98,10 +101,10 @@ function NewTxn({ d, onDone }: { d: ShopData; onDone: () => void }) {
         <div className="form-grid tight">
           <Field label="Amount (PKR)"><input type="number" min={1} step="0.01" required autoFocus value={f.amount} onChange={num('amount')} /></Field>
           {kind.dir !== 'none' && <>
-            <Field label="Fee taken from customer" hint="Cash you charged"><input type="number" min={0} step="0.01" value={f.fee} onChange={num('fee')} /></Field>
+            <Field label="Fee from customer" hint="Cash you charged"><input type="number" min={0} step="0.01" value={f.fee} onChange={num('fee')} /></Field>
             <Field label="Commission" hint="From Easypaisa/JazzCash"><input type="number" min={0} step="0.01" value={f.commission} onChange={num('commission')} /></Field>
           </>}
-          <Field label="Transaction ID (TID)" hint="Stops double entry"><input value={f.tid} onChange={(e) => setF({ ...f, tid: e.target.value })} inputMode="numeric" /></Field>
+          <Field label="TID (transaction ID)" hint="Stops double entry"><input value={f.tid} onChange={(e) => setF({ ...f, tid: e.target.value })} inputMode="numeric" /></Field>
           {kind.dir !== 'none' && <Field label="Customer" hint="Optional"><input value={f.customer} onChange={(e) => setF({ ...f, customer: e.target.value })} placeholder="Name or mobile" /></Field>}
           <Field label="Date"><input type="date" required value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>
         </div>
@@ -111,6 +114,7 @@ function NewTxn({ d, onDone }: { d: ShopData; onDone: () => void }) {
             {kind.dir !== 'none' && cash && <div className="money-row"><span>{cash.name}</span><strong className={eff.cash >= 0 ? 'pos' : 'neg'}>{signed(eff.cash)} <span className="muted small">→ {pkr(balance(d, cash) + eff.cash)}</span></strong></div>}
           </div>
         )}
+        <ReceiptInput value={receipt} onChange={setReceipt} />
         <button className="btn btn-primary btn-block">Save</button>
       </form>
     </section>

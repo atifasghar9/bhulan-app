@@ -6,6 +6,7 @@ import { can } from '../lib/types'
 import { Alert, ConfirmButton, Empty, Field, PageHead, Spinner } from '../components/ui'
 import { BarList, ChartCard, rsShort } from '../components/charts'
 import { tr } from '../i18n'
+import { ReceiptInput, ReceiptLink, saveReceipt } from '../components/Receipt'
 import { WalletSetup } from './Wallets'
 import { EXPENSE_CATS, addMonths, cashWallet, loadShop, monthEnd, monthLabel, monthStart, t, todayIso, type ShopData } from './data'
 
@@ -59,7 +60,7 @@ export default function ShopExpenses() {
                   <tr key={e.id} className="no-click">
                     <td data-label="Date">{fmtDate(e.date)}</td>
                     <td data-label="Expense"><strong>{e.category}</strong> <span className="muted">· {e.scope === 'home' ? tr('Home') : tr('Shop')}</span>
-                      <span className="muted block small">{[e.description, d.wallets.find((w) => w.id === e.wallet_id)?.name].filter(Boolean).join(' · ')}</span></td>
+                      <span className="muted block small">{[e.description, d.wallets.find((w) => w.id === e.wallet_id)?.name].filter(Boolean).join(' · ')}</span><ReceiptLink companyId={company.id} id={e.receipt_id} /></td>
                     <td data-label="Amount" className="num"><strong>{pkr(e.amount)}</strong></td>
                     <td className="num">{can.deleteEmployees(role) && <ConfirmButton className="btn btn-sm btn-danger-ghost" label="×" confirmLabel="Delete?" onConfirm={async () => { await t.remove('expenses', e.id); reload() }} />}</td>
                   </tr>
@@ -79,12 +80,14 @@ function NewExpense({ d, onDone }: { d: ShopData; onDone: () => void }) {
   const blank = { scope: 'shop' as Scope, category: EXPENSE_CATS.shop[0], amount: '' as number | '', date: todayIso(), wallet_id: cashWallet(d)?.id ?? act[0]?.id ?? '', description: '' }
   const [f, setF] = useState(blank)
   const [msg, setMsg] = useState('')
+  const [receipt, setReceipt] = useState<string | null>(null)
   async function save(e: FormEvent) {
     e.preventDefault(); setMsg('')
     const w = d.wallets.find((x) => x.id === f.wallet_id)
     try {
-      await t.insert('expenses', company.id, [{ date: f.date, category: f.category, description: f.description.trim() || null, amount: Number(f.amount), method: w?.type ?? 'cash', scope: f.scope, wallet_id: f.wallet_id || null }])
-      setF({ ...blank, scope: f.scope, category: f.category, wallet_id: f.wallet_id, date: f.date })
+      const receipt_id = await saveReceipt(company.id, receipt)
+      await t.insert('expenses', company.id, [{ receipt_id, date: f.date, category: f.category, description: f.description.trim() || null, amount: Number(f.amount), method: w?.type ?? 'cash', scope: f.scope, wallet_id: f.wallet_id || null }])
+      setF({ ...blank, scope: f.scope, category: f.category, wallet_id: f.wallet_id, date: f.date }); setReceipt(null)
       onDone()
     } catch (er) { setMsg(errMsg(er)) }
   }
@@ -101,6 +104,7 @@ function NewExpense({ d, onDone }: { d: ShopData; onDone: () => void }) {
           <Field label="Paid from"><select value={f.wallet_id} onChange={(e) => setF({ ...f, wallet_id: e.target.value })}>{act.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select></Field>
           <Field label="Note" span><input value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} placeholder="e.g. LESCO bill November" /></Field>
         </div>
+        <ReceiptInput value={receipt} onChange={setReceipt} />
         <button className="btn btn-primary btn-block">Save expense</button>
       </form>
     </section>

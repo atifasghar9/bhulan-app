@@ -19,6 +19,11 @@ export function seedShop() {
   const bal: Record<string, number> = Object.fromEntries(wallets.map((w) => [w.id, Number(w.opening_balance)]))
   const fee = (amt: number) => (amt <= 1000 ? 20 : amt <= 2500 ? 40 : amt <= 5000 ? 70 : amt <= 10000 ? 120 : 200)
   let tid = 41870000000
+  // Loans (lena / dena): a few regulars who borrow and pay back, and one supplier the shop owes.
+  const P = (name: string, phone: string | null) => C({ id: `${cid}-p-${name.split(' ')[0].toLowerCase()}`, name, phone, note: null, active: true, created_at: dayOf(-days) + 'T08:00:00Z' })
+  const parties = [P('Bilal Hussain', '0301 4567890'), P('Asif (tailor)', '0333 1122334'), P('Rana Mobile Wholesale', '0300 9988776'), P('Shahid Bhai', null), P('Imran Pharmacy', '0345 2211009')]
+  const loans: Row[] = []
+  const owed: Record<string, number> = {}
   for (let i = days - 1; i >= 0; i--) {
     const date = dayOf(-i)
     const stamp = (h: number) => `${date}T${String(h).padStart(2, '0')}:${String(int(0, 59)).padStart(2, '0')}:00Z`
@@ -64,6 +69,17 @@ export function seedShop() {
     if (dom === 3 || dom === 18) exp('shop', 'Paper & toner', int(3, 6) * 1000, 'Paper rims')
     if (rnd() < 0.25) exp('home', 'Grocery', int(8, 40) * 100, null)
     if (rnd() < 0.2) exp('home', 'Petrol', int(5, 15) * 100, 'Bike')
+    if (rnd() < 0.3) {
+      const p = pick(parties.filter((x) => !String(x.name).startsWith('Rana')))
+      const o = owed[p.id as string] ?? 0
+      const back = o > 0 && rnd() < 0.55
+      const amount = back ? Math.min(o, int(2, 10) * 500) : int(2, 16) * 500
+      owed[p.id as string] = o + (back ? -amount : amount)
+      bal[cash] += back ? amount : -amount
+      loans.push(C({ id: id(), party_id: p.id, date, direction: back ? 'got' : 'gave', amount, wallet_id: cash, due_date: back ? null : dayOf(-i + 14), note: back ? 'Paid back' : pick(['Urgent need', 'Till salary', 'Hospital', null]), created_at: stamp(int(10, 20)) }))
+    }
+    if (i === days - 5) { bal[bank] += 60000; loans.push(C({ id: id(), party_id: parties[2].id, date, direction: 'got', amount: 60000, wallet_id: bank, note: 'Stock on credit (accessories)', created_at: stamp(13) })) }
+    if (i === 12) { bal[bank] -= 25000; loans.push(C({ id: id(), party_id: parties[2].id, date, direction: 'gave', amount: 25000, wallet_id: bank, note: 'First instalment', created_at: stamp(13) })) }
     rebalance()
     if (i > 0 && rnd() < 0.8) {
       const off = rnd() < 0.75 ? 0 : pick([-500, -200, -100, 100, 50])
@@ -71,5 +87,5 @@ export function seedShop() {
       if (off) { bal[cash] += off; txns.push(C({ id: id(), date, kind: 'adjust', wallet_id: cash, wallet_delta: off, other_delta: 0, amount: Math.abs(off), fee: 0, commission: 0, note: `Cash check: ${off > 0 ? 'extra' : 'short'}`, source: 'manual', created_at: stamp(22) })) }
     }
   }
-  return { company, employees, tables: { shop_wallets: wallets, shop_txns: txns, shop_sales: sales, expenses, shop_day_close: closes } as Record<string, Row[]> }
+  return { company, employees, tables: { shop_wallets: wallets, shop_txns: txns, shop_sales: sales, expenses, shop_day_close: closes, shop_parties: parties, shop_loans: loans } as Record<string, Row[]> }
 }
