@@ -28,8 +28,23 @@ function trText(s: string): string | null {
   if (UR[k]) return s.replace(k, UR[k])
   const m = EDGE.exec(s)
   if (!m || !m[2]) return null
-  const hit = UR[m[2]]
+  const hit = UR[m[2]] ?? trParts(m[2])
   return hit ? m[1] + hit + m[3] : null
+}
+
+// Labels joined from pieces, such as "Sale: Accessories", "Bike · Cash drawer" or "Cash out (withdraw) (out)":
+// translate each known piece and keep the rest (names, amounts) as they are.
+const INOUT: Record<string, string> = { in: 'آئی', out: 'گئی' }
+function trParts(s: string): string | null {
+  const io = /^(.+) \((in|out)\)$/.exec(s)
+  if (io) return (UR[io[1]] ?? trParts(io[1]) ?? io[1]) + ' (' + INOUT[io[2]] + ')'
+  for (const sep of [' · ', ': ']) {
+    if (!s.includes(sep)) continue
+    const parts = s.split(sep)
+    const out = parts.map((p) => UR[p.trim()] ?? trParts(p.trim()) ?? p)
+    return out.some((p, i) => p !== parts[i]) ? out.join(sep) : null
+  }
+  return null
 }
 
 const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'CODE', 'PRE'])
