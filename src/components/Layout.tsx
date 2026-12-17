@@ -43,8 +43,6 @@ export default function Layout() {
         { to: '/shop/cash', label: 'Cash check', short: 'Cash check', icon: Icon.check, show: staff },
         { to: '/employees', label: 'Staff (HR)', short: 'Staff', icon: Icon.people, show: staff },
         ...hr,
-        { to: '/staff-attendance', label: 'Staff attendance', short: 'Staff att.', icon: Icon.clock, show: staff },
-        { to: '/checkin', label: 'My check-in', short: 'Check in', icon: Icon.pin, show: true, main: !staff },
         { to: '/team', label: 'Users & roles', short: 'Users', icon: Icon.team, show: true },
         { to: '/settings', label: 'Shop profile', short: 'Profile', icon: Icon.gear, show: true },
       ]
