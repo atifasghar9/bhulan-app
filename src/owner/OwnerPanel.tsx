@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, type PlatformUser } from '../lib/api'
 import { errMsg, fmtDate } from '../lib/format'
-import { useCompany } from '../lib/session'
+import { useSession } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
 import { INDUSTRIES, ROLES, type Company, type Role } from '../lib/types'
 import { Alert, Badge, Field, PageHead, Spinner } from '../components/ui'
@@ -69,7 +69,7 @@ function PasswordField({ value, onChange }: { value: string; onChange: (v: strin
 }
 
 function Companies() {
-  const { selectCompany, refresh } = useCompany()
+  const { selectCompany, refresh } = useSession()
   const nav = useNavigate()
   const p = api.platform
   const demo = api.mode === 'demo'

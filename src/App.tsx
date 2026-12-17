@@ -48,6 +48,7 @@ import { VERTICALS, verticalOf } from './verticals'
 import { CrmHome, TaskBoard } from './shared/crm'
 import OwnerPanel from './owner/OwnerPanel'
 import { can } from './lib/types'
+import { api } from './lib/api'
 
 function Home() {
   const { company, role } = useSession()
@@ -60,8 +61,22 @@ function Home() {
   return <Dashboard />
 }
 
+/** Owner panel on its own page, for the platform owner who has no company of his own. */
+function OwnerShell() {
+  return (
+    <div className="owner-shell">
+      <header className="topbar">
+        <img className="topbar-logo owner-logo" src="./logo.png" alt="Bhulan ERP" />
+        <span className="topbar-company">Bhulan ERP · Owner</span>
+        <div className="user-menu"><button className="btn btn-sm btn-ghost" onClick={() => api.signOut()}>Sign out</button></div>
+      </header>
+      <main className="content"><OwnerPanel /></main>
+    </div>
+  )
+}
+
 function Gate() {
-  const { loading, user, memberships } = useSession()
+  const { loading, user, memberships, platformAdmin } = useSession()
   if (loading) return <div className="center-screen"><Spinner /></div>
 
   if (!user) {
@@ -70,6 +85,17 @@ function Gate() {
         <Route path="/login" element={<Login />} />
         <Route path="/forgot" element={<ForgotPassword />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
+    )
+  }
+
+  // The Bhulan platform owner with no company of his own: straight to the owner panel.
+  if (memberships.length === 0 && platformAdmin) {
+    return (
+      <Routes>
+        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/owner" element={<OwnerShell />} />
+        <Route path="*" element={<Navigate to="/owner" replace />} />
       </Routes>
     )
   }
@@ -87,7 +113,7 @@ function Gate() {
   return (
     <Routes>
       <Route path="/reset-password" element={<ResetPassword />} />
-      <Route path="/new-company" element={<CreateCompany />} />
+      <Route path="/new-company" element={platformAdmin ? <Navigate to="/owner" replace /> : <CreateCompany />} />
       <Route element={<Layout />}>
         <Route path="/" element={<Home />} />
         <Route path="/classes" element={<Classes />} />
