@@ -8,6 +8,8 @@ interface SessionState {
   memberships: Membership[]
   company: Company | null
   role: Role | null
+  /** The Bhulan platform owner (live: listed in platform_admins). */
+  platformAdmin: boolean
   selectCompany: (id: string) => void
   refresh: () => Promise<void>
 }
@@ -19,12 +21,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
   const [user, setUser] = useState<AppUser | null>(null)
   const [memberships, setMemberships] = useState<Membership[]>([])
+  const [platformAdmin, setPlatformAdmin] = useState(false)
   const [selected, setSelected] = useState<string | null>(() => { try { return localStorage.getItem(SEL) } catch { return null } })
 
   const loadFor = useCallback(async (u: AppUser | null) => {
     setUser(u)
     if (!u) {
       setMemberships([])
+      setPlatformAdmin(false)
       setLoading(false)
       return
     }
@@ -36,6 +40,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     } catch {
       setMemberships([])
     }
+    // Demo: the demo user plays the platform owner only inside the app shell.
+    setPlatformAdmin(api.mode === 'live' && !!api.activity && await api.activity.isAdmin().catch(() => false))
     setLoading(false)
   }, [])
 
@@ -60,6 +66,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     memberships,
     company: current?.company ?? null,
     role: current?.role ?? null,
+    platformAdmin,
     selectCompany: (id) => { try { localStorage.setItem(SEL, id) } catch { /* ignore */ } setSelected(id) },
     refresh: async () => setMemberships(await api.myCompanies()),
   }
