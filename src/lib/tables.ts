@@ -37,6 +37,9 @@ export const UNIQUE: Record<string, string[][]> = {
   store_moves: [['daily_id']],
   salary_payments: [['employee_id', 'month']],
   con_attendance: [['worker_id', 'date']],
+  shop_wallets: [['name']],
+  shop_txns: [['tid']],
+  shop_day_close: [['wallet_id', 'date']],
 }
 
 export function matches(r: Record<string, unknown>, q?: Query): boolean {

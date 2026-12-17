@@ -3,6 +3,7 @@ import type { AppUser, Company, Employee, Invite, Member, Membership } from './t
 import { UNIQUE, matches, type Row, type Tables } from './tables'
 import { seedSchool } from './demoSchool'
 import { seedRetail } from '../demo/retail'
+import { seedShop } from '../demo/shop'
 import { seedManufacturing } from '../demo/manufacturing'
 import { seedHospitality } from '../demo/hospitality'
 import { seedManpower } from '../demo/manpower'
@@ -25,7 +26,7 @@ interface Db {
   tables: Record<string, Row[]>
 }
 
-const KEY = 'bhulan-demo-v12'
+const KEY = 'bhulan-demo-v13'
 const DEMO_USER: AppUser = { id: 'demo-user', email: 'demo@bhulanerp.com', fullName: 'Kamran Ahmed' }
 
 export const uid = () =>
@@ -79,7 +80,7 @@ function seed(): Db {
     }
   })
   const school = seedSchool(DEMO_USER)
-  const extra = [seedRetail(), seedConstruction(), seedManufacturing(), seedHospitality(), seedManpower()]
+  const extra = [seedRetail(), seedConstruction(), seedManufacturing(), seedHospitality(), seedManpower(), seedShop()]
   const owner = (c: Company) => ({ company_id: c.id, user_id: DEMO_USER.id, role: 'owner' as const, full_name: DEMO_USER.fullName, email: DEMO_USER.email })
   return {
     user: null,

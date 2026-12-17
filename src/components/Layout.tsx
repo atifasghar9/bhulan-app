@@ -6,7 +6,7 @@ import { resetDemo } from '../lib/demoApi'
 import { useCompany } from '../lib/session'
 import { ROLES, can } from '../lib/types'
 import { initials } from '../lib/format'
-import { isPoultry, isSchool } from '../industries'
+import { isPoultry, isSchool, isShop } from '../industries'
 import { verticalOf } from '../verticals'
 import { useActivityTracker } from '../lib/activity'
 
@@ -24,14 +24,31 @@ export default function Layout() {
 
   const school = isSchool(company)
   const poultry = isPoultry(company)
+  const shop = isShop(company)
   const staff = can.viewEmployees(role)
   type NavItem = { to: string; label: string; short: string; icon: string; show: boolean; main?: boolean }
   const hr: NavItem[] = [
     { to: '/payroll', label: 'Payroll', short: 'Payroll', icon: Icon.pay, show: staff },
     { to: '/loans', label: staff ? 'Loans & advances' : 'My loans', short: 'Loans', icon: Icon.loan, show: true },
   ]
-  const vertical = verticalOf(company)
-  const all: NavItem[] = vertical
+  const vertical = shop ? null : verticalOf(company)
+  const all: NavItem[] = shop
+    ? [
+        { to: '/', label: 'Dashboard', short: 'Home', icon: Icon.home, show: true, main: true },
+        { to: '/shop/agent', label: 'Easypaisa & JazzCash', short: 'EP / JC', icon: Icon.cash, show: staff, main: true },
+        { to: '/shop/sales', label: 'Daily sales', short: 'Sales', icon: Icon.sale, show: staff, main: true },
+        { to: '/shop/wallets', label: 'Wallets', short: 'Wallets', icon: Icon.wallet, show: staff, main: true },
+        { to: '/shop/expenses', label: 'Expenses (shop & home)', short: 'Expenses', icon: Icon.pay, show: staff },
+        { to: '/shop/savings', label: 'Savings', short: 'Savings', icon: Icon.book, show: staff },
+        { to: '/shop/cash', label: 'Cash check', short: 'Cash check', icon: Icon.check, show: staff },
+        { to: '/employees', label: 'Staff (HR)', short: 'Staff', icon: Icon.people, show: staff },
+        ...hr,
+        { to: '/staff-attendance', label: 'Staff attendance', short: 'Staff att.', icon: Icon.clock, show: staff },
+        { to: '/checkin', label: 'My check-in', short: 'Check in', icon: Icon.pin, show: true, main: !staff },
+        { to: '/team', label: 'Users & roles', short: 'Users', icon: Icon.team, show: true },
+        { to: '/settings', label: 'Shop profile', short: 'Profile', icon: Icon.gear, show: true },
+      ]
+    : vertical
     ? [
         { to: '/', label: 'Dashboard', short: 'Home', icon: Icon.home, show: true, main: true },
         ...vertical.nav.map((n) => ({ ...n, icon: Icon[n.icon], show: staff })),
@@ -88,7 +105,7 @@ export default function Layout() {
       ]
   if (api.mode === 'demo') {
     // Shared demo modules: CRM and tasks for every industry, owner panel for the platform owner.
-    const at = Math.max(1, all.findIndex((l) => l.to === '/expenses'))
+    const at = Math.max(1, all.findIndex((l) => l.to === '/expenses' || l.to === '/shop/expenses'))
     all.splice(at, 0,
       school ? { to: '/crm', label: 'Admissions', short: 'Admissions', icon: Icon.crm, show: staff } : { to: '/crm', label: 'Customers (CRM)', short: 'CRM', icon: Icon.crm, show: staff },
       { to: '/tasks', label: 'Tasks', short: 'Tasks', icon: Icon.task, show: true },

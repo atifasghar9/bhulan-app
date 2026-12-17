@@ -114,6 +114,7 @@ export const INDUSTRIES = [
   'Construction',
   'Manufacturing',
   'Retail / shops',
+  'Mobile money / digital shop',
   'School / education',
   'Hotel / restaurant',
   'Manpower / facilities',
