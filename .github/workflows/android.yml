@@ -16,9 +16,9 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     env:
-      # Atif chose (17 Dec) to keep automatic JazzCash/Easypaisa SMS reading in the one app.
-      # Play Protect warns about apps that read SMS: tap "More details" > "Install anyway".
-      VARIANT: sms
+      # main = no SMS permission. 17 Dec: Play Protect hard-blocked the build that reads SMS,
+      # so Atif said remove automatic SMS reading for now. "sms" adds it back (READ_SMS).
+      VARIANT: main
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -62,7 +62,6 @@ jobs:
           name: Bhulan ERP Android app (latest)
           body: |
             Install on Android: download bhulan-erp.apk on the phone, open it, and allow "Install unknown apps" when asked.
-            Play Protect may warn because the app can read JazzCash/Easypaisa SMS (only after you allow it): tap "More details" > "Install anyway".
             The app opens app.bhulanerp.com (sign in, or tap Try the demo).
           files: ${{ env.APK }}
           make_latest: true
