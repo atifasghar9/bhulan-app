@@ -34,6 +34,7 @@ import ShopSales from './shop/ShopSales'
 import ShopExpenses from './shop/ShopExpenses'
 import Savings from './shop/Savings'
 import CashCheck from './shop/CashCheck'
+import ShopLoans from './shop/Loans'
 import PoultryDashboard from './poultry/PoultryDashboard'
 import Flocks from './poultry/Flocks'
 import FlockView from './poultry/FlockView'
@@ -144,6 +145,7 @@ function Gate() {
         <Route path="/shop/expenses" element={<ShopExpenses />} />
         <Route path="/shop/savings" element={<Savings />} />
         <Route path="/shop/cash" element={<CashCheck />} />
+        <Route path="/shop/loans" element={<ShopLoans />} />
         <Route path="/payroll" element={<Payroll />} />
         <Route path="/payroll/slip/:id" element={<Payslip />} />
         <Route path="/loans" element={<Loans />} />

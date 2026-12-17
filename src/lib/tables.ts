@@ -38,6 +38,7 @@ export const UNIQUE: Record<string, string[][]> = {
   salary_payments: [['employee_id', 'month']],
   con_attendance: [['worker_id', 'date']],
   shop_wallets: [['name']],
+  shop_parties: [['name']],
   shop_txns: [['tid']],
   shop_day_close: [['wallet_id', 'date']],
 }

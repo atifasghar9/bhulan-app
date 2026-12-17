@@ -11,25 +11,32 @@ export type TxnKind = 'cash_in' | 'cash_out' | 'send' | 'receive' | 'load' | 'bi
 export interface Txn {
   id: string; date: string; kind: TxnKind; wallet_id: string; wallet_delta: number
   other_wallet_id?: string | null; other_delta: number; amount: number; fee: number; commission: number
-  tid?: string | null; customer?: string | null; note?: string | null; source: 'manual' | 'sms'; created_at?: string
+  tid?: string | null; customer?: string | null; note?: string | null; source: 'manual' | 'sms'; created_at?: string; receipt_id?: string | null
 }
-export interface ShopSale { id: string; date: string; category: string; item?: string | null; qty: number; amount: number; cost: number; wallet_id: string; note?: string | null; created_at?: string }
-export interface ShopExpense { id: string; date: string; category: string; description?: string | null; amount: number; method: string; scope?: 'shop' | 'home' | null; wallet_id?: string | null; created_at?: string }
+export interface ShopSale { id: string; date: string; category: string; item?: string | null; qty: number; amount: number; cost: number; wallet_id: string; note?: string | null; created_at?: string; receipt_id?: string | null }
+export interface ShopExpense { id: string; date: string; category: string; description?: string | null; amount: number; method: string; scope?: 'shop' | 'home' | null; wallet_id?: string | null; created_at?: string; receipt_id?: string | null }
 export interface DayClose { id: string; wallet_id: string; date: string; expected: number; counted: number; note?: string | null }
 
-export interface ShopData { wallets: Wallet[]; txns: Txn[]; sales: ShopSale[]; expenses: ShopExpense[]; closes: DayClose[] }
+export interface Party { id: string; name: string; phone?: string | null; note?: string | null; active: boolean; created_at?: string }
+export interface Loan { id: string; party_id: string; date: string; direction: 'gave' | 'got'; amount: number; wallet_id?: string | null; due_date?: string | null; note?: string | null; receipt_id?: string | null; created_at?: string }
+
+export interface ShopData { wallets: Wallet[]; txns: Txn[]; sales: ShopSale[]; expenses: ShopExpense[]; closes: DayClose[]; parties: Party[]; loans: Loan[] }
 
 export async function loadShop(cid: string): Promise<ShopData> {
-  const [wallets, txns, sales, expenses, closes] = await Promise.all([
+  // Loans need migration 0013; until it is run the rest of the shop still works.
+  const soft = <T,>(p: Promise<T[]>) => p.catch(() => [] as T[])
+  const [wallets, txns, sales, expenses, closes, parties, loans] = await Promise.all([
     t.list<Wallet>('shop_wallets', cid, { order: 'sort_order' }),
     t.list<Txn>('shop_txns', cid, { order: 'date', desc: true }),
     t.list<ShopSale>('shop_sales', cid, { order: 'date', desc: true }),
     t.list<ShopExpense>('expenses', cid, { order: 'date', desc: true }),
     t.list<DayClose>('shop_day_close', cid, { order: 'date', desc: true }),
+    soft(t.list<Party>('shop_parties', cid, { order: 'name' })),
+    soft(t.list<Loan>('shop_loans', cid, { order: 'date', desc: true })),
   ])
   // Newest first, and within a day the latest entry first.
   const byTime = <T extends { date: string; created_at?: string }>(a: T, b: T) => b.date.localeCompare(a.date) || (b.created_at ?? '').localeCompare(a.created_at ?? '')
-  return { wallets, txns: txns.sort(byTime), sales: sales.sort(byTime), expenses: expenses.sort(byTime), closes }
+  return { wallets, txns: txns.sort(byTime), sales: sales.sort(byTime), expenses: expenses.sort(byTime), closes, parties, loans: loans.sort(byTime) }
 }
 
 export const WALLET_TYPES: { value: WalletType; label: string }[] = [
@@ -84,6 +91,10 @@ export function movements(d: ShopData, walletId: string, upto?: string) {
   }
   for (const s of d.sales) if (s.wallet_id === walletId && ok(s.date)) out.push({ date: s.date, created_at: s.created_at, label: `Sale: ${s.category}`, detail: s.item ?? '', delta: Number(s.amount), ref: { table: 'shop_sales', id: s.id } })
   for (const e of d.expenses) if (e.wallet_id === walletId && ok(e.date)) out.push({ date: e.date, created_at: e.created_at, label: `${e.scope === 'home' ? 'Home' : 'Shop'} expense: ${e.category}`, detail: e.description ?? '', delta: -Number(e.amount), ref: { table: 'expenses', id: e.id } })
+  for (const l of d.loans) if (l.wallet_id === walletId && ok(l.date)) {
+    const who = d.parties.find((p) => p.id === l.party_id)?.name ?? ''
+    out.push({ date: l.date, created_at: l.created_at, label: l.direction === 'gave' ? `Loan given: ${who}` : `Loan received: ${who}`, detail: l.note ?? '', delta: l.direction === 'gave' ? -Number(l.amount) : Number(l.amount), ref: { table: 'shop_loans', id: l.id } })
+  }
   return out.sort((a, b) => b.date.localeCompare(a.date) || (b.created_at ?? '').localeCompare(a.created_at ?? ''))
 }
 
@@ -128,3 +139,30 @@ export const DEFAULT_WALLETS: Omit<Wallet, 'id'>[] = [
   { name: 'JazzCash', type: 'jazzcash', opening_balance: 0, low_alert: 10000, target_float: 30000, active: true, sort_order: 3 },
   { name: 'Bank', type: 'bank', opening_balance: 0, low_alert: 0, target_float: null, active: true, sort_order: 4 },
 ]
+
+/** A person's loan balance: above 0 they owe the shop (lena), below 0 the shop owes them (dena). */
+export function partyBalance(d: ShopData, partyId: string, before?: string) {
+  return d.loans.filter((l) => l.party_id === partyId && (!before || l.date < before))
+    .reduce((s, l) => s + (l.direction === 'gave' ? 1 : -1) * Number(l.amount), 0)
+}
+
+export type Period = 'day' | 'week' | 'month'
+/** Start and end (inclusive) of the day, week (Monday to Sunday) or month that holds a date. */
+export function periodRange(p: Period, iso: string): [string, string] {
+  if (p === 'day') return [iso, iso]
+  if (p === 'month') return [monthStart(iso), monthEnd(iso)]
+  const [y, m, dd] = iso.split('-').map(Number)
+  const dow = (new Date(y, m - 1, dd).getDay() + 6) % 7
+  const from = addDays(iso, -dow)
+  return [from, addDays(from, 6)]
+}
+export function shiftPeriod(p: Period, iso: string, n: number) {
+  return p === 'day' ? addDays(iso, n) : p === 'week' ? addDays(iso, 7 * n) : addMonths(iso, n)
+}
+export function periodLabel(p: Period, iso: string) {
+  const [a, b] = periodRange(p, iso)
+  const f = (x: string, o: Intl.DateTimeFormatOptions) => new Date(x + 'T00:00:00').toLocaleDateString('en-GB', o)
+  if (p === 'day') return f(a, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+  if (p === 'month') return monthLabel(a)
+  return `${f(a, { day: 'numeric', month: 'short' })} – ${f(b, { day: 'numeric', month: 'short', year: 'numeric' })}`
+}

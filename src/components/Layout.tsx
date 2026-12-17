@@ -39,6 +39,7 @@ export default function Layout() {
         { to: '/shop/sales', label: 'Daily sales', short: 'Sales', icon: Icon.sale, show: staff, main: true },
         { to: '/shop/wallets', label: 'Wallets', short: 'Wallets', icon: Icon.wallet, show: staff, main: true },
         { to: '/shop/expenses', label: 'Expenses (shop & home)', short: 'Expenses', icon: Icon.pay, show: staff },
+        { to: '/shop/loans', label: 'Loans (lena / dena)', short: 'Loans', icon: Icon.hand, show: staff },
         { to: '/shop/savings', label: 'Savings', short: 'Savings', icon: Icon.book, show: staff },
         { to: '/shop/cash', label: 'Cash check', short: 'Cash check', icon: Icon.check, show: staff },
         { to: '/team', label: 'Users & roles', short: 'Users', icon: Icon.team, show: true },
@@ -125,10 +126,11 @@ export default function Layout() {
   return (
     <div className="shell">
       <aside className="sidebar">
-        <div className="brand">
-          <img src="./logo-light.png" alt="Bhulan ERP" />
+        <div className="brand brand-client">
+          <CompanyMark company={company} />
+          <div className="brand-text"><strong>{company.name}</strong>{company.city && <span>{company.city}</span>}</div>
         </div>
-        <div className="company-switch">
+        {(memberships.length > 1 || api.mode === 'demo' || platformAdmin) && <div className="company-switch">
           <span className="muted-light">Company</span>
           {memberships.length > 1 ? (
             <select value={company.id} onChange={(e) => { selectCompany(e.target.value); nav('/') }}>
@@ -139,7 +141,7 @@ export default function Layout() {
           )}
           {api.mode === 'demo' ? <button className="link-light" onClick={() => nav('/new-company')}>+ Add another company</button>
             : platformAdmin && <button className="link-light" onClick={() => nav('/owner')}>+ Add client company</button>}
-        </div>
+        </div>}
         <nav className="side-nav">
           {links.map((l) => (
             <NavLink key={l.to} to={l.to} end={l.to === '/'}>
@@ -159,7 +161,7 @@ export default function Layout() {
 
       <div className="main">
         <header className="topbar">
-          <img className="topbar-logo" src="./logo.png" alt="Bhulan ERP" />
+          <span className="topbar-logo"><CompanyMark company={company} small /></span>
           <span className="topbar-company">{company.name}</span>
           <div className="user-menu">
             <LangSwitch />
@@ -230,4 +232,11 @@ export function LangSwitch() {
       <button className={lang === 'ur' ? 'on' : ''} onClick={() => lang !== 'ur' && setLang('ur')} lang="ur">اردو</button>
     </div>
   )
+}
+
+/** The client's own logo (set by Bhulan in the owner panel, or by the client in their profile), else their initials. */
+export function CompanyMark({ company, small }: { company: { name: string; logo?: string | null }; small?: boolean }) {
+  return company.logo
+    ? <img className={'co-logo' + (small ? ' sm' : '')} src={company.logo} alt={company.name} />
+    : <span className={'co-mono' + (small ? ' sm' : '')} aria-hidden>{initials(company.name)}</span>
 }

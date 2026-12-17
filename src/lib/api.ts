@@ -23,7 +23,7 @@ export interface PlatformApi {
   companies(): Promise<PlatformCompany[]>
   /** Creates the company and its owner's login (email + password chosen by Bhulan). */
   createCompany(i: { name: string; industry: string; city: string; ownerName: string; ownerEmail: string; password: string; maxUsers: number; plan: string }): Promise<string>
-  update(id: string, patch: Partial<Pick<Company, 'status' | 'max_users' | 'plan' | 'name'>>): Promise<void>
+  update(id: string, patch: Partial<Pick<Company, 'status' | 'max_users' | 'plan' | 'name' | 'logo'>>): Promise<void>
   users(companyId: string): Promise<PlatformUser[]>
   addLogin(companyId: string, i: { fullName: string; email: string; password: string; role: Role }): Promise<void>
   setPassword(userId: string, password: string): Promise<void>

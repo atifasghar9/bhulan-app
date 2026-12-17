@@ -28,6 +28,14 @@ export const Icon = {
   crm: 'M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5zm0 2c-3.3 0-10 1.7-10 5v3h20v-3c0-3.3-6.7-5-10-5z',
   task: 'M9 11l3 3L22 4l-1.4-1.4L12 11.2 10.4 9.6zM19 19H5V5h10V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8h-2z',
   truck: 'M1 4h14v12H1zm14 4h4l4 4v4h-8zM5 18a2 2 0 1 0 2 2 2 2 0 0 0-2-2zm13 0a2 2 0 1 0 2 2 2 2 0 0 0-2-2z',
+  camera: 'M9 3L7.2 5H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3zm3 15a5 5 0 1 1 5-5 5 5 0 0 1-5 5zm0-2a3 3 0 1 0-3-3 3 3 0 0 0 3 3z',
+  clip: 'M16.5 6v11.5a4 4 0 0 1-8 0V5a2.5 2.5 0 0 1 5 0v10.5a1 1 0 0 1-2 0V6H10v9.5a2.5 2.5 0 0 0 5 0V5a4 4 0 0 0-8 0v12.5a5.5 5.5 0 0 0 11 0V6z',
+  hand: 'M3 12h4l4-2h5a2 2 0 0 1 0 4h-3v1h4l4-2 1 1.5L15 19H3zm9-10a3 3 0 1 1-3 3 3 3 0 0 1 3-3z',
   owner: 'M12 2l3 6 6 .9-4.5 4.3 1 6.3L12 16.7 6.5 19.5l1-6.3L3 8.9 9 8z',
 }
 export type IconName = keyof typeof Icon
+
+/** Inline icon from one of the paths above. */
+export function Svg({ d }: { d: string }) {
+  return <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d={d} fill="currentColor" /></svg>
+}
