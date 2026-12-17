@@ -10,7 +10,7 @@ import { tr } from '../i18n'
 
 const PERIODS = [{ days: 1, label: 'Today' }, { days: 7, label: '7 days' }, { days: 30, label: '30 days' }]
 
-function ago(iso: string) {
+export function ago(iso: string) {
   const m = minsAgo(iso)
   if (m < 1) return tr('just now')
   if (m < 60) return `${m} ${tr('min ago')}`

@@ -40,4 +40,9 @@ export const UR_ACTIVITY: Record<string, string> = {
   "Could not load activity. If this is the live site, run database step 0007 first.": "سرگرمی لوڈ نہیں ہو سکی۔ اگر یہ لائیو سائٹ ہے تو پہلے ڈیٹا بیس کا مرحلہ 0007 چلائیں۔",
   "Demo: these are made-up sample users, plus your own clicks in this browser.": "ڈیمو: یہ فرضی نمونہ صارفین ہیں، اور اس براؤزر میں آپ کے اپنے کلکس۔",
   "Counts sign-ins and each module opened. Your own visits to the owner panel are not counted. Kept for 180 days.": "لاگ اِن اور ہر کھولا گیا حصہ گنا جاتا ہے۔ مالک پینل پر آپ کے اپنے وزٹ شامل نہیں۔ 180 دن تک محفوظ رہتا ہے۔",
+  "Last login": "آخری لاگ اِن",
+  "Location": "لوکیشن",
+  "Never": "کبھی نہیں",
+  "Rename": "نام بدلیں",
+  "Renamed to": "نیا نام:",
 }

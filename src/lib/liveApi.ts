@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient, type User } from '@supabase/supabase
 import type { Api } from './api'
 import type { AppUser, Company, Employee, Invite, Member, Membership } from './types'
 import type { Query, Tables } from './tables'
+import { whereAmI } from './where'
 
 function toUser(u: User | null | undefined): AppUser | null {
   if (!u) return null
@@ -166,7 +167,7 @@ export function liveApi(url: string, key: string): Api {
         return r.companyId as string
       },
       async update(id, patch) {
-        const { error } = await sb.rpc('admin_update_company', { p_id: id, p_status: patch.status ?? null, p_plan: patch.plan ?? null, p_max_users: patch.max_users ?? null })
+        const { error } = await sb.rpc('admin_update_company', { p_id: id, p_status: patch.status ?? null, p_plan: patch.plan ?? null, p_max_users: patch.max_users ?? null, ...(patch.name ? { p_name: patch.name } : {}) })
         if (error) throw new Error(error.message)
       },
       async users(cid) {
@@ -181,7 +182,14 @@ export function liveApi(url: string, key: string): Api {
     activity: {
       // Tracking must never get in the way, so errors are ignored (e.g. before migration 0007 is run).
       async log(e) { try { await sb.from('activity_log').insert({ company_id: e.company_id, user_name: e.user_name, module: e.module.slice(0, 60), kind: e.kind }) } catch { /* ignore */ } },
-      async ping(e) { try { await sb.rpc('activity_ping', { p_company: e.company_id, p_user_name: e.user_name, p_module: e.module.slice(0, 60) }) } catch { /* ignore */ } },
+      async ping(e) {
+        try {
+          const w = await whereAmI()
+          const args = { p_company: e.company_id, p_user_name: e.user_name, p_module: e.module.slice(0, 60) }
+          const { error } = await sb.rpc('activity_ping', { ...args, p_city: w.city, p_country: w.country, p_device: w.device })
+          if (error) await sb.rpc('activity_ping', args) // before migration 0012
+        } catch { /* ignore */ }
+      },
       async report(days) {
         const [ev, pr] = await Promise.all([sb.rpc('activity_report', { p_days: days }), sb.rpc('activity_presence')])
         if (ev.error) throw ev.error
