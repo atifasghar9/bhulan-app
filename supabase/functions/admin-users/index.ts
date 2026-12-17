@@ -1,0 +1,81 @@
+// Bhulan ERP: create client companies and logins (platform owner only).
+// Deploy in Supabase: Edge Functions > Deploy a new function > Via Editor,
+// name it "admin-users", paste this file, Deploy. Free plan is enough.
+// It uses the project's own built-in secrets (SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+// nothing needs to be typed in.
+import { createClient } from 'npm:@supabase/supabase-js@2'
+
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+}
+const reply = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
+
+const ROLES = ['owner', 'admin', 'hr', 'manager', 'employee']
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
+  try {
+    const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
+
+    // Who is calling? Only a platform admin may use this function.
+    const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')
+    const { data: who } = await db.auth.getUser(token)
+    if (!who?.user) return reply({ error: 'Please sign in again.' }, 401)
+    const { data: adminRow } = await db.from('platform_admins').select('user_id').eq('user_id', who.user.id).maybeSingle()
+    if (!adminRow) return reply({ error: 'Only Bhulan can do this.' }, 403)
+
+    const b = await req.json()
+    const email = String(b.email ?? '').trim().toLowerCase()
+    const password = String(b.password ?? '')
+    const fullName = String(b.fullName ?? '').trim() || null
+
+    async function newLogin(): Promise<string> {
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('Enter a valid email.')
+      if (password.length < 8) throw new Error('The password must be at least 8 characters.')
+      const { data, error } = await db.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: fullName } })
+      if (error) throw new Error(/already|registered|exists/i.test(error.message) ? `${email} already has a login. Use "Add login" with a different email, or reset its password.` : error.message)
+      return data.user.id
+    }
+
+    if (b.action === 'create_company') {
+      const name = String(b.name ?? '').trim()
+      if (name.length < 2) throw new Error('Enter the company name.')
+      const userId = await newLogin()
+      const { data: co, error: e1 } = await db.from('companies').insert({
+        name, industry: b.industry || null, city: String(b.city ?? '').trim() || null,
+        plan: b.plan || null, max_users: Number(b.maxUsers) || null, status: 'active', created_by: who.user.id,
+      }).select('id').single()
+      if (e1) { await db.auth.admin.deleteUser(userId); throw new Error(e1.message) }
+      const { error: e2 } = await db.from('company_members').insert({ company_id: co.id, user_id: userId, role: 'owner', full_name: fullName, email })
+      if (e2) { await db.auth.admin.deleteUser(userId); await db.from('companies').delete().eq('id', co.id); throw new Error(e2.message) }
+      return reply({ companyId: co.id, userId })
+    }
+
+    if (b.action === 'add_login') {
+      const role = ROLES.includes(b.role) ? b.role : 'manager'
+      const { data: co } = await db.from('companies').select('id').eq('id', b.companyId).maybeSingle()
+      if (!co) throw new Error('Company not found.')
+      const userId = await newLogin()
+      const { error } = await db.from('company_members').insert({ company_id: co.id, user_id: userId, role, full_name: fullName, email })
+      if (error) { await db.auth.admin.deleteUser(userId); throw new Error(error.message) }
+      return reply({ userId })
+    }
+
+    if (b.action === 'set_password') {
+      if (password.length < 8) throw new Error('The password must be at least 8 characters.')
+      // Only for logins that belong to a client company.
+      const { data: m } = await db.from('company_members').select('user_id').eq('user_id', b.userId).limit(1).maybeSingle()
+      if (!m) throw new Error('Login not found.')
+      const { error } = await db.auth.admin.updateUserById(b.userId, { password })
+      if (error) throw new Error(error.message)
+      return reply({ ok: true })
+    }
+
+    return reply({ error: 'Unknown action.' }, 400)
+  } catch (e) {
+    return reply({ error: e instanceof Error ? e.message : String(e) }, 400)
+  }
+})

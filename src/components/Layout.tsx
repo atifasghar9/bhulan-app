@@ -137,7 +137,8 @@ export default function Layout() {
           ) : (
             <strong>{company.name}</strong>
           )}
-          {(api.mode === 'demo' || platformAdmin) && <button className="link-light" onClick={() => nav('/new-company')}>+ Add another company</button>}
+          {api.mode === 'demo' ? <button className="link-light" onClick={() => nav('/new-company')}>+ Add another company</button>
+            : platformAdmin && <button className="link-light" onClick={() => nav('/owner')}>+ Add client company</button>}
         </div>
         <nav className="side-nav">
           {links.map((l) => (

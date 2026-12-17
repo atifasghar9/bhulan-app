@@ -1,11 +1,11 @@
-// Bhulan platform owner panel: client companies (create, user limits, suspend; demo only for now) and user activity.
+// Bhulan platform owner panel: client companies (create with login, user limits, suspend) and user activity.
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { api } from '../lib/api'
+import { api, type PlatformUser } from '../lib/api'
 import { errMsg, fmtDate } from '../lib/format'
 import { useCompany } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
-import { INDUSTRIES } from '../lib/types'
+import { INDUSTRIES, ROLES, type Company, type Role } from '../lib/types'
 import { Alert, Badge, Field, PageHead, Spinner } from '../components/ui'
 import { Kpis } from '../generic/Dash'
 import { tr } from '../i18n'
@@ -27,34 +27,85 @@ export default function OwnerPanel() {
   )
 }
 
+const APP_URL = 'https://app.bhulanerp.com'
+const APK = 'https://github.com/atifasghar9/bhulan-app/releases/download/android-latest/bhulan-erp.apk'
+
+/** A password that is easy to read out on the phone: no 0/O or 1/l. */
+function makePassword() {
+  const a = 'abcdefghjkmnpqrstuvwxyz', A = 'ABCDEFGHJKLMNPQRSTUVWXYZ', d = '23456789'
+  const r = (s: string) => s[crypto.getRandomValues(new Uint32Array(1))[0] % s.length]
+  return r(A) + Array.from({ length: 5 }, () => r(a)).join('') + r(d) + r(d) + r(d) + r(d)
+}
+
+/** The message Bhulan forwards to a client, with their login. Shown once, never stored. */
+function Share({ company, name, email, password, onClose }: { company: string; name: string; email: string; password: string; onClose: () => void }) {
+  const [copied, setCopied] = useState(false)
+  const text = `Assalam o Alaikum${name ? ' ' + name : ''}. Your ${company} account on Bhulan ERP is ready.\n\n` +
+    `Android app: ${APK}\n(Open the file and allow "Install unknown apps" if the phone asks.)\n` +
+    `On a computer: ${APP_URL}\n\nEmail: ${email}\nPassword: ${password}\n\nPlease keep this password private.`
+  return (
+    <section className="card share-card">
+      <h3>{tr('Login details to send')}</h3>
+      <p className="muted small">{tr('Copy this and send it to the client on WhatsApp. The password is shown only now; if it is lost, use Reset password.')}</p>
+      <pre className="share-text">{text}</pre>
+      <div className="row-actions">
+        <button className="btn btn-primary" onClick={async () => { try { await navigator.clipboard.writeText(text); setCopied(true) } catch { setCopied(false) } }}>{copied ? tr('Copied') : tr('Copy message')}</button>
+        <a className="btn btn-ghost" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(text)}`}>{tr('Open in WhatsApp')}</a>
+        <button className="btn btn-ghost" onClick={onClose}>{tr('Done')}</button>
+      </div>
+    </section>
+  )
+}
+
+function PasswordField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <Field label={tr('Password (you choose)')} hint={tr('At least 8 characters')}>
+      <div className="row-gap">
+        <input required minLength={8} value={value} onChange={(e) => onChange(e.target.value)} autoComplete="new-password" />
+        <button type="button" className="btn btn-sm btn-ghost" onClick={() => onChange(makePassword())}>{tr('Generate')}</button>
+      </div>
+    </Field>
+  )
+}
+
 function Companies() {
   const { selectCompany, refresh } = useCompany()
   const nav = useNavigate()
   const p = api.platform
+  const demo = api.mode === 'demo'
   const [tick, setTick] = useState(0)
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null)
   const [open, setOpen] = useState(false)
-  const blank = { name: '', industry: INDUSTRIES[4], city: '', ownerName: '', ownerEmail: '', plan: 'Starter', maxUsers: 5 }
+  const [busy, setBusy] = useState(false)
+  const [share, setShare] = useState<{ company: string; name: string; email: string; password: string } | null>(null)
+  const [logins, setLogins] = useState<string | null>(null)
+  const blank = { name: '', industry: INDUSTRIES[0], city: '', ownerName: '', ownerEmail: '', password: '', plan: 'Starter', maxUsers: 5 }
   const [f, setF] = useState(blank)
   const { data, error, loading } = useLoad(() => (p ? p.companies() : Promise.resolve([])), [tick])
-  if (!p) return <Alert kind="info">{tr('The owner panel is available in the demo for now.')}</Alert>
+  if (!p) return <Alert kind="info">{tr('The owner panel is not available.')}</Alert>
   if (loading && !data) return <Spinner />
   if (error) return <Alert>{error}</Alert>
   const rows = data!
   const reload = () => setTick((t) => t + 1)
   const act = async (fn: () => Promise<unknown>, ok: string) => { setMsg(null); try { await fn(); setMsg({ ok: true, t: ok }); reload(); await refresh() } catch (e) { setMsg({ ok: false, t: errMsg(e) }) } }
-  const submit = (e: FormEvent) => {
-    e.preventDefault()
-    act(async () => { await p.createCompany(f); setF(blank); setOpen(false) }, `${f.name} ${tr('created. The client owner gets a login invite; they cannot create companies themselves.')}`)
+  const submit = async (e: FormEvent) => {
+    e.preventDefault(); setMsg(null); setBusy(true)
+    try {
+      await p.createCompany(f)
+      setShare({ company: f.name.trim(), name: f.ownerName.trim(), email: f.ownerEmail.trim().toLowerCase(), password: f.password })
+      setF(blank); setOpen(false); reload(); await refresh()
+    } catch (er) { setMsg({ ok: false, t: errMsg(er) }) }
+    setBusy(false)
   }
   const suspended = rows.filter((r) => r.company.status === 'suspended').length
   return (
     <>
       <div className="row-actions" style={{ justifyContent: 'space-between', marginBottom: 14 }}>
-        <p className="muted" style={{ margin: 0 }}>{tr('You create each client company and its first login, set how many users it may have, and suspend it if needed.')}</p>
-        <button className="btn btn-primary" onClick={() => setOpen((o) => !o)}>+ {tr('New client company')}</button>
+        <p className="muted" style={{ margin: 0 }}>{tr('You create each client company and its logins. Clients only see their own company.')}</p>
+        <button className="btn btn-primary" onClick={() => { setOpen((o) => !o); setShare(null) }}>+ {tr('New client company')}</button>
       </div>
       {msg && <Alert kind={msg.ok ? 'ok' : 'error'}>{msg.t}</Alert>}
+      {share && <Share {...share} onClose={() => setShare(null)} />}
       <Kpis items={[
         { label: 'Client companies', value: String(rows.length) },
         { label: 'Active', value: String(rows.length - suspended) },
@@ -65,28 +116,29 @@ function Companies() {
         <form className="card form-card" onSubmit={submit}>
           <h3>{tr('New client company')}</h3>
           <div className="form-grid">
-            <Field label={tr('Company name')}><input required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="e.g. Al-Rehman Poultry, Okara" /></Field>
+            <Field label={tr('Company name')}><input required minLength={2} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="e.g. Al-Rehman Poultry, Okara" /></Field>
             <Field label={tr('Industry')}><select value={f.industry} onChange={(e) => setF({ ...f, industry: e.target.value })}>{INDUSTRIES.map((i) => <option key={i} value={i}>{tr(i)}</option>)}</select></Field>
             <Field label={tr('City')}><input value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} /></Field>
             <Field label={tr('Plan')}><select value={f.plan} onChange={(e) => { const pl = PLANS.find((x) => x.name === e.target.value)!; setF({ ...f, plan: pl.name, maxUsers: pl.users }) }}>{PLANS.map((x) => <option key={x.name} value={x.name}>{tr(x.name)} ({x.users} {tr('users')})</option>)}</select></Field>
             <Field label={tr('User limit')}><input type="number" min={1} value={f.maxUsers} onChange={(e) => setF({ ...f, maxUsers: Number(e.target.value) })} /></Field>
             <Field label={tr("Client owner's name")}><input value={f.ownerName} onChange={(e) => setF({ ...f, ownerName: e.target.value })} /></Field>
-            <Field label={tr("Client owner's email (their login)")} hint={tr('They get a sign-in invite. Demo: no email is sent.')}><input type="email" value={f.ownerEmail} onChange={(e) => setF({ ...f, ownerEmail: e.target.value })} /></Field>
+            <Field label={tr("Client owner's email (their login)")}><input type="email" required value={f.ownerEmail} onChange={(e) => setF({ ...f, ownerEmail: e.target.value })} /></Field>
+            <PasswordField value={f.password} onChange={(v) => setF({ ...f, password: v })} />
           </div>
-          <div className="row-actions"><button type="button" className="btn btn-ghost" onClick={() => setOpen(false)}>{tr('Cancel')}</button><button className="btn btn-primary">{tr('Create company')}</button></div>
+          <div className="row-actions"><button type="button" className="btn btn-ghost" onClick={() => setOpen(false)}>{tr('Cancel')}</button><button className="btn btn-primary" disabled={busy}>{busy ? tr('Creating…') : tr('Create company and login')}</button></div>
         </form>
       )}
       <div className="card table-card">
         <table className="table">
-          <thead><tr><th>{tr('Company')}</th><th>{tr('Industry')}</th><th>{tr('Plan')}</th><th className="num">{tr('Users')}</th><th className="num">{tr('Staff records')}</th><th>{tr('Status')}</th><th /></tr></thead>
+          <thead><tr><th>{tr('Company')}</th><th>{tr('Industry')}</th><th>{tr('Plan')}</th><th className="num">{tr('Users')}</th><th>{tr('Status')}</th><th /></tr></thead>
           <tbody>
-            {rows.map(({ company: c, users, invited, employees }) => {
+            {rows.map(({ company: c, users, invited }) => {
               const used = users + invited, full = !!c.max_users && used >= c.max_users
               return (
                 <tr key={c.id} className="no-click">
                   <td data-label={tr('Company')}><strong>{c.name}</strong><br /><small className="muted">{c.city ?? ''}{c.created_at ? ` · ${tr('since')} ${fmtDate(c.created_at.slice(0, 10))}` : ''}</small></td>
                   <td data-label={tr('Industry')}>{tr(c.industry ?? '')}</td>
-                  <td data-label={tr('Plan')}>{tr(c.plan ?? '')}</td>
+                  <td data-label={tr('Plan')}>{tr(c.plan ?? '-')}</td>
                   <td data-label={tr('Users')} className="num">
                     <span className={full ? 'neg' : ''}>{used} / {c.max_users ?? '∞'}</span>
                     <div className="mini-steps">
@@ -94,14 +146,13 @@ function Companies() {
                       <button className="btn btn-sm btn-ghost" onClick={() => act(() => p.update(c.id, { max_users: (c.max_users ?? used) + 1 }), `${c.name}: ${tr('user limit raised')}`)}>+</button>
                     </div>
                   </td>
-                  <td data-label={tr('Staff records')} className="num">{employees}</td>
                   <td data-label={tr('Status')}>{c.status === 'suspended' ? <Badge tone="red">{tr('Suspended')}</Badge> : <Badge tone="green">{tr('Active')}</Badge>}</td>
                   <td className="row-actions">
-                    <button className="btn btn-sm btn-ghost" onClick={() => { selectCompany(c.id); nav('/') }}>{tr('Open')}</button>
-                    <button className="btn btn-sm btn-ghost" onClick={() => { selectCompany(c.id); nav('/team') }}>{tr('Users')}</button>
+                    <button className="btn btn-sm btn-ghost" onClick={() => setLogins(logins === c.id ? null : c.id)}>{tr('Logins')}</button>
+                    {demo && <button className="btn btn-sm btn-ghost" onClick={() => { selectCompany(c.id); nav('/') }}>{tr('Open')}</button>}
                     {c.status === 'suspended'
                       ? <button className="btn btn-sm btn-primary" onClick={() => act(() => p.update(c.id, { status: 'active' }), `${c.name} ${tr('is active again.')}`)}>{tr('Re-activate')}</button>
-                      : <button className="btn btn-sm btn-danger-ghost" onClick={() => act(() => p.update(c.id, { status: 'suspended' }), `${c.name} ${tr('suspended: its users can no longer sign in.')}`)}>{tr('Suspend')}</button>}
+                      : <button className="btn btn-sm btn-danger-ghost" onClick={() => act(() => p.update(c.id, { status: 'suspended' }), `${c.name} ${tr('suspended: its users can no longer open its data.')}`)}>{tr('Suspend')}</button>}
                   </td>
                 </tr>
               )
@@ -109,7 +160,73 @@ function Companies() {
           </tbody>
         </table>
       </div>
-      <p className="muted small">{tr('In the live system this panel will be connected to the database once you have your first paying client. Demo changes stay in this browser.')}</p>
+      {logins && <Logins company={rows.find((r) => r.company.id === logins)!.company} onShare={setShare} onChange={reload} />}
     </>
+  )
+}
+
+/** The logins of one client company: add one, or reset a password. */
+function Logins({ company, onShare, onChange }: { company: Company; onShare: (s: { company: string; name: string; email: string; password: string }) => void; onChange: () => void }) {
+  const p = api.platform!
+  const [tick, setTick] = useState(0)
+  const { data, error, loading } = useLoad(() => p.users(company.id), [company.id, tick])
+  const [f, setF] = useState({ fullName: '', email: '', password: '', role: 'manager' as Role })
+  const [reset, setReset] = useState<{ id: string; pw: string } | null>(null)
+  const [msg, setMsg] = useState('')
+  const [busy, setBusy] = useState(false)
+  async function add(e: FormEvent) {
+    e.preventDefault(); setMsg(''); setBusy(true)
+    try {
+      await p.addLogin(company.id, f)
+      onShare({ company: company.name, name: f.fullName.trim(), email: f.email.trim().toLowerCase(), password: f.password })
+      setF({ fullName: '', email: '', password: '', role: 'manager' }); setTick((t) => t + 1); onChange()
+    } catch (er) { setMsg(errMsg(er)) }
+    setBusy(false)
+  }
+  async function doReset(u: PlatformUser) {
+    if (!reset) return
+    setMsg(''); setBusy(true)
+    try { await p.setPassword(u.user_id, reset.pw); onShare({ company: company.name, name: u.full_name ?? '', email: u.email ?? '', password: reset.pw }); setReset(null) }
+    catch (er) { setMsg(errMsg(er)) }
+    setBusy(false)
+  }
+  return (
+    <section className="card">
+      <div className="card-head"><h2>{company.name}: {tr('logins')}</h2></div>
+      {msg && <Alert>{msg}</Alert>}
+      {loading && !data ? <Spinner /> : error ? <Alert>{error}</Alert> : (
+        <table className="table">
+          <thead><tr><th>{tr('Name')}</th><th>{tr('Email')}</th><th>{tr('Role')}</th><th /></tr></thead>
+          <tbody>
+            {data!.map((u) => (
+              <tr key={u.user_id} className="no-click">
+                <td data-label={tr('Name')}>{u.full_name || '-'}</td>
+                <td data-label={tr('Email')}>{u.email}</td>
+                <td data-label={tr('Role')}>{tr(ROLES.find((r) => r.value === u.role)?.label ?? u.role)}</td>
+                <td className="row-actions">
+                  {reset?.id === u.user_id ? (
+                    <span className="row-gap">
+                      <input value={reset.pw} minLength={8} onChange={(e) => setReset({ id: u.user_id, pw: e.target.value })} aria-label="New password" />
+                      <button className="btn btn-sm btn-primary" disabled={busy || reset.pw.length < 8} onClick={() => doReset(u)}>{tr('Save')}</button>
+                      <button className="btn btn-sm btn-ghost" onClick={() => setReset(null)}>{tr('Cancel')}</button>
+                    </span>
+                  ) : <button className="btn btn-sm btn-ghost" onClick={() => setReset({ id: u.user_id, pw: makePassword() })}>{tr('Reset password')}</button>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <form onSubmit={add} className="stack" style={{ marginTop: 12 }}>
+        <h3>{tr('Add a login')}</h3>
+        <div className="form-grid">
+          <Field label={tr('Name')}><input value={f.fullName} onChange={(e) => setF({ ...f, fullName: e.target.value })} /></Field>
+          <Field label={tr('Email (their login)')}><input type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
+          <Field label={tr('Role')}><select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as Role })}>{ROLES.map((r) => <option key={r.value} value={r.value}>{tr(r.label)}</option>)}</select></Field>
+          <PasswordField value={f.password} onChange={(v) => setF({ ...f, password: v })} />
+        </div>
+        <button className="btn btn-primary" disabled={busy}>{tr('Add login')}</button>
+      </form>
+    </section>
   )
 }

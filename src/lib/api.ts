@@ -15,10 +15,15 @@ export interface CompanyInput {
 
 /** Everything the screens need. Two versions: live (Supabase) and demo (browser storage). */
 export interface PlatformCompany { company: Company; users: number; invited: number; employees: number }
+export interface PlatformUser { user_id: string; full_name: string | null; email: string | null; role: string }
 export interface PlatformApi {
   companies(): Promise<PlatformCompany[]>
-  createCompany(i: { name: string; industry: string; city: string; ownerName: string; ownerEmail: string; maxUsers: number; plan: string }): Promise<string>
+  /** Creates the company and its owner's login (email + password chosen by Bhulan). */
+  createCompany(i: { name: string; industry: string; city: string; ownerName: string; ownerEmail: string; password: string; maxUsers: number; plan: string }): Promise<string>
   update(id: string, patch: Partial<Pick<Company, 'status' | 'max_users' | 'plan'>>): Promise<void>
+  users(companyId: string): Promise<PlatformUser[]>
+  addLogin(companyId: string, i: { fullName: string; email: string; password: string; role: Role }): Promise<void>
+  setPassword(userId: string, password: string): Promise<void>
 }
 
 export interface Api {

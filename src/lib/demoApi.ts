@@ -287,10 +287,21 @@ export function demoApi(): Api {
         db.companies.push({ id, name: i.name.trim(), industry: i.industry, city: i.city || null, currency: 'PKR', status: 'active', max_users: i.maxUsers, plan: i.plan, created_at: new Date().toISOString() })
         // The platform owner can open every client company; the client's owner gets a login invite.
         db.members.push({ company_id: id, user_id: db.user!.id, role: 'owner', full_name: db.user!.fullName, email: db.user!.email })
-        if (i.ownerEmail.trim()) db.invites.push({ id: uid(), company_id: id, email: i.ownerEmail.trim().toLowerCase(), role: 'owner', created_at: new Date().toISOString() })
+        if (i.ownerEmail.trim()) db.members.push({ company_id: id, user_id: uid(), role: 'owner', full_name: i.ownerName.trim() || null, email: i.ownerEmail.trim().toLowerCase() })
         commit()
         return id
       },
+      async users(cid) {
+        return db.members.filter((m) => m.company_id === cid).map((m) => ({ user_id: m.user_id, full_name: m.full_name ?? null, email: m.email ?? null, role: m.role }))
+      },
+      async addLogin(cid, i) {
+        await wait()
+        const email = i.email.trim().toLowerCase()
+        if (db.members.some((m) => m.company_id === cid && m.email === email)) throw new Error(`${email} already has a login here.`)
+        db.members.push({ company_id: cid, user_id: uid(), role: i.role, full_name: i.fullName.trim() || null, email })
+        commit()
+      },
+      async setPassword() { await wait() },
       async update(id, patch) {
         await wait()
         db.companies = db.companies.map((c) => (c.id === id ? { ...c, ...patch } : c))
