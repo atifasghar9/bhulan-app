@@ -35,8 +35,8 @@ export default function ShopDashboard() {
     return { key: w.id, label: w.name, value: v, tip: `${list.length} ${tr('transactions')}` }
   })
   const monthExp = d.expenses.filter((e) => e.date >= month && e.date <= today)
-  const expCats = [...new Set(monthExp.map((e) => `${e.scope === 'home' ? tr('Home') : tr('Shop')}: ${e.category}`))]
-  const expRows = expCats.map((c) => ({ key: c, label: c, value: monthExp.filter((e) => `${e.scope === 'home' ? tr('Home') : tr('Shop')}: ${e.category}` === c).reduce((s, x) => s + Number(x.amount), 0) }))
+  const expCats = [...new Set(monthExp.map((e) => `${e.scope === 'home' ? tr('Home') : tr('Shop')}: ${tr(e.category)}`))]
+  const expRows = expCats.map((c) => ({ key: c, label: c, value: monthExp.filter((e) => `${e.scope === 'home' ? tr('Home') : tr('Shop')}: ${tr(e.category)}` === c).reduce((s, x) => s + Number(x.amount), 0) }))
     .sort((a, b) => b.value - a.value)
   const topExp = [...expRows.slice(0, 5), ...(expRows.length > 5 ? [{ key: 'other', label: tr('Other'), value: expRows.slice(5).reduce((s, x) => s + x.value, 0) }] : [])]
   const incomeRows = [
