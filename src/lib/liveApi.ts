@@ -155,6 +155,29 @@ export function liveApi(url: string, key: string): Api {
 
     t: liveTables(sb),
 
+    platform: {
+      async companies() {
+        const { data, error } = await sb.rpc('admin_companies')
+        if (error) throw new Error(error.message)
+        return (data as { company: Company; users: number; invited: number; employees: number }[]) ?? []
+      },
+      async createCompany(i) {
+        const r = await adminCall(sb, { action: 'create_company', name: i.name, industry: i.industry, city: i.city, plan: i.plan, maxUsers: i.maxUsers, fullName: i.ownerName, email: i.ownerEmail, password: i.password })
+        return r.companyId as string
+      },
+      async update(id, patch) {
+        const { error } = await sb.rpc('admin_update_company', { p_id: id, p_status: patch.status ?? null, p_plan: patch.plan ?? null, p_max_users: patch.max_users ?? null })
+        if (error) throw new Error(error.message)
+      },
+      async users(cid) {
+        const { data, error } = await sb.rpc('admin_company_users', { p_id: cid })
+        if (error) throw new Error(error.message)
+        return data ?? []
+      },
+      async addLogin(cid, i) { await adminCall(sb, { action: 'add_login', companyId: cid, fullName: i.fullName, email: i.email, password: i.password, role: i.role }) },
+      async setPassword(userId, password) { await adminCall(sb, { action: 'set_password', userId, password }) },
+    },
+
     activity: {
       // Tracking must never get in the way, so errors are ignored (e.g. before migration 0007 is run).
       async log(e) { try { await sb.from('activity_log').insert({ company_id: e.company_id, user_name: e.user_name, module: e.module.slice(0, 60), kind: e.kind }) } catch { /* ignore */ } },
@@ -168,6 +191,19 @@ export function liveApi(url: string, key: string): Api {
       async isAdmin() { try { const { data } = await sb.rpc('is_platform_admin'); return data === true } catch { return false } },
     },
   }
+}
+
+/** Calls the "admin-users" Edge Function (creates logins with the service key, platform owner only). */
+async function adminCall(sb: Sb, body: Record<string, unknown>): Promise<Record<string, unknown>> {
+  const { data, error } = await sb.functions.invoke('admin-users', { body })
+  if (error) {
+    // The function's own message (e.g. "already has a login") is in the response body.
+    let msg = error.message
+    try { const j = await (error as { context?: Response }).context?.json(); if (j?.error) msg = j.error } catch { /* keep msg */ }
+    if (/failed to send|not found|404/i.test(msg)) msg = 'The "admin-users" function is not set up in Supabase yet (see the setup steps).'
+    throw new Error(msg)
+  }
+  return data as Record<string, unknown>
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

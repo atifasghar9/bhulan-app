@@ -1,10 +1,10 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../lib/api'
 import { errMsg } from '../lib/format'
 import { useSession } from '../lib/session'
 import { INDUSTRIES } from '../lib/types'
-import { Alert, Field } from '../components/ui'
+import { Alert, Field, Spinner } from '../components/ui'
 
 export default function CreateCompany() {
   const { user, memberships, refresh, selectCompany } = useSession()
@@ -15,6 +15,9 @@ export default function CreateCompany() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const nav = useNavigate()
+  // Only Bhulan (the platform owner) creates companies. Everyone else gets a login and an invite.
+  const [admin, setAdmin] = useState<boolean | null>(api.mode === 'demo' ? true : null)
+  useEffect(() => { if (api.mode === 'live') void (api.activity?.isAdmin() ?? Promise.resolve(false)).then(setAdmin) }, [user?.id])
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -29,6 +32,21 @@ export default function CreateCompany() {
       setBusy(false)
     }
   }
+
+  if (admin === null) return <div className="center-screen"><Spinner /></div>
+  if (!admin) return (
+    <div className="auth-wrap single">
+      <div className="auth-card wide">
+        <img src="./logo.png" alt="Bhulan ERP" className="auth-logo-sm" />
+        <h1>{memberships.length ? 'Companies are added by Bhulan' : 'Your login is not linked to a company yet'}</h1>
+        <p className="muted">Bhulan sets up each company and sends an invite to its owner's email. If you were invited, sign in with that same email. For help, message Bhulan on WhatsApp: +92 300 7491298.</p>
+        <div className="row-actions">
+          {memberships.length > 0 ? <button type="button" className="btn btn-primary" onClick={() => nav('/')}>Back</button>
+            : <button type="button" className="btn btn-primary" onClick={() => api.signOut()}>Sign out</button>}
+        </div>
+      </div>
+    </div>
+  )
 
   return (
     <div className="auth-wrap single">

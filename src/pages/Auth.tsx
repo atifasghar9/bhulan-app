@@ -64,7 +64,6 @@ export function Login() {
         <button className="btn btn-primary btn-block" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         <div className="auth-links">
           <Link to="/forgot">Forgot password?</Link>
-          <Link to="/signup">Create a company account</Link>
         </div>
       </form>
       {api.mode === 'live' && (
