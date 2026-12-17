@@ -4,7 +4,7 @@ import { pkr } from '../lib/format'
 import { useCompany } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
 import { Alert, PageHead, Spinner } from '../components/ui'
-import { BarList, ChartCard, ColumnChart, dayLabel, rsShort } from '../components/charts'
+import { BarList, ChartCard, ColumnChart, Donut, dayLabel, rsShort } from '../components/charts'
 import { WalletSetup } from './Wallets'
 import { addDays, balance, cashWallet, isEWallet, loadShop, monthStart, n0, todayIso, totals } from './data'
 
@@ -34,6 +34,16 @@ export default function ShopDashboard() {
     const v = list.reduce((s, x) => s + Number(x.fee) + Number(x.commission), 0)
     return { key: w.id, label: w.name, value: v, tip: `${list.length} ${tr('transactions')}` }
   })
+  const monthExp = d.expenses.filter((e) => e.date >= month && e.date <= today)
+  const expCats = [...new Set(monthExp.map((e) => `${e.scope === 'home' ? tr('Home') : tr('Shop')}: ${e.category}`))]
+  const expRows = expCats.map((c) => ({ key: c, label: c, value: monthExp.filter((e) => `${e.scope === 'home' ? tr('Home') : tr('Shop')}: ${e.category}` === c).reduce((s, x) => s + Number(x.amount), 0) }))
+    .sort((a, b) => b.value - a.value)
+  const topExp = [...expRows.slice(0, 5), ...(expRows.length > 5 ? [{ key: 'other', label: tr('Other'), value: expRows.slice(5).reduce((s, x) => s + x.value, 0) }] : [])]
+  const incomeRows = [
+    { key: 'fees', label: tr('Fees from customers'), value: mo.fees },
+    { key: 'comm', label: tr('Commission'), value: mo.commission },
+    { key: 'sales', label: tr('Profit on sales'), value: Math.max(0, mo.salesProfit) },
+  ]
   const cats = [...new Set(d.sales.filter((s) => s.date >= month).map((s) => s.category))]
   const catRows = cats.map((c) => ({ key: c, label: c, value: d.sales.filter((s) => s.date >= month && s.category === c).reduce((s, x) => s + Number(x.amount) - Number(x.cost), 0) })).sort((a, b) => b.value - a.value)
 
@@ -48,11 +58,12 @@ export default function ShopDashboard() {
       </div>
       {low.length > 0 && <Alert><strong>{tr('Low balance:')}</strong> {low.map((x) => `${x.w.name} ${pkr(x.bal)}`).join(', ')}. {tr('Top up the float so you don’t have to turn customers away.')} <Link to="/shop/wallets">{tr('Wallets')}</Link></Alert>}
       <div className="chart-row chart-row-3">
-        <ChartCard title="Saved per day" sub={tr('Last 2 weeks: fees, commission and sales profit, minus shop and home expenses')} to="/shop/savings" link="Savings"><ColumnChart rows={savedCols} fmt={rsShort} label="Saved per day" /></ChartCard>
-        <ChartCard title="Balance by wallet" to="/shop/wallets" link="Wallets"><BarList rows={wallets.map((x) => ({ key: x.w.id, label: x.w.name, value: Math.max(0, x.bal) }))} fmt={rsShort} /></ChartCard>
-        <ChartCard title="Fees & commission this month" to="/shop/agent" link="Transactions"><BarList rows={feeRows} fmt={rsShort} /></ChartCard>
+        <ChartCard title="Money in wallets" sub={tr('Cash drawer, Easypaisa, JazzCash and bank right now')} to="/shop/wallets" link="Wallets"><Donut rows={wallets.map((x) => ({ key: x.w.id, label: x.w.name, value: Math.max(0, x.bal) }))} fmt={rsShort} label="Money in wallets" /></ChartCard>
+        <ChartCard title="Income this month" sub={tr('Fees, commission and profit on sales')} to="/shop/savings" link="Savings"><Donut rows={incomeRows} fmt={rsShort} label="Income this month" /></ChartCard>
+        <ChartCard title="Spending this month" sub={tr('Shop and home expenses by type')} to="/shop/expenses" link="Expenses"><Donut rows={topExp} fmt={rsShort} label="Spending this month" /></ChartCard>
       </div>
       <div className="grid-2">
+        <ChartCard title="Saved per day" sub={tr('Last 2 weeks: fees, commission and sales profit, minus shop and home expenses')} to="/shop/savings" link="Savings"><ColumnChart rows={savedCols} fmt={rsShort} label="Saved per day" /></ChartCard>
         <section className="card">
           <div className="card-head"><h2>This month</h2><Link to="/shop/savings" className="small">Savings</Link></div>
           <div className="money-row"><span>Fees from customers</span><strong className="pos">{pkr(mo.fees)}</strong></div>
@@ -63,7 +74,10 @@ export default function ShopDashboard() {
           <div className="money-row total"><span>{mo.saved >= 0 ? tr('Saved') : tr('Overspent')}</span><strong className={mo.saved >= 0 ? 'pos' : 'neg'}>{pkr(Math.abs(mo.saved))}</strong></div>
           <p className="muted small">{n0(mo.agentCount)} {tr('Easypaisa/JazzCash transactions this month.')}</p>
         </section>
-        <ChartCard title="Profit by sales category" sub={tr('This month. Photocopy and printing profit')+': '+pkr(mo.photocopyProfit)} to="/shop/sales" link="Sales"><BarList rows={catRows} fmt={rsShort} /></ChartCard>
+      </div>
+      <div className="grid-2">
+        <ChartCard title="Profit by sales category" sub={tr('This month. Photocopy and printing profit')+': '+pkr(mo.photocopyProfit)} to="/shop/sales" link="Sales"><Donut rows={catRows} fmt={rsShort} label="Profit by sales category" /></ChartCard>
+        <ChartCard title="Fees & commission this month" to="/shop/agent" link="Transactions"><BarList rows={feeRows} fmt={rsShort} /></ChartCard>
       </div>
     </>
   )
