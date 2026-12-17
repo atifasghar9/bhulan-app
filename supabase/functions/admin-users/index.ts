@@ -18,14 +18,22 @@ const ROLES = ['owner', 'admin', 'hr', 'manager', 'employee']
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   try {
-    const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
+    const url = Deno.env.get('SUPABASE_URL')!
+    // The service key (needed to create logins). Newer projects may only have the new-style secret keys.
+    let serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    if (!serviceKey) { try { serviceKey = Object.values(JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}'))[0] as string ?? '' } catch { /* none */ } }
+    if (!serviceKey) return reply({ error: 'The function has no service key. In Supabase: Edge Functions > Secrets, check SUPABASE_SERVICE_ROLE_KEY.' }, 500)
+    const db = createClient(url, serviceKey, { auth: { persistSession: false } })
 
-    // Who is calling? Only a platform admin may use this function.
-    const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')
-    const { data: who } = await db.auth.getUser(token)
-    if (!who?.user) return reply({ error: 'Please sign in again.' }, 401)
-    const { data: adminRow } = await db.from('platform_admins').select('user_id').eq('user_id', who.user.id).maybeSingle()
-    if (!adminRow) return reply({ error: 'Only Bhulan can do this.' }, 403)
+    // Who is calling? Ask the database as the caller, the same check the owner panel uses.
+    const authHeader = req.headers.get('Authorization') ?? ''
+    const callerKey = req.headers.get('apikey') ?? Deno.env.get('SUPABASE_ANON_KEY') ?? ''
+    const asCaller = createClient(url, callerKey, { auth: { persistSession: false }, global: { headers: { Authorization: authHeader } } })
+    const { data: isAdmin, error: adminErr } = await asCaller.rpc('is_platform_admin')
+    if (adminErr) return reply({ error: `Could not check your admin access: ${adminErr.message}` }, 401)
+    if (isAdmin !== true) return reply({ error: 'Only Bhulan can do this. (Your login is not in platform_admins.)' }, 403)
+    const { data: who, error: whoErr } = await asCaller.auth.getUser(authHeader.replace(/^Bearer\s+/i, ''))
+    if (whoErr || !who?.user) return reply({ error: 'Please sign in again.' }, 401)
 
     const b = await req.json()
     const email = String(b.email ?? '').trim().toLowerCase()
