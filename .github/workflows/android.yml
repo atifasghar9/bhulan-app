@@ -15,6 +15,13 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 1   # both builds update the same download page, one at a time
+      matrix:
+        # main: for every client, no SMS permission (installs without Play Protect blocking it).
+        # sms:  only for shops that want JazzCash/Easypaisa SMS read automatically (READ_SMS).
+        variant: [main, sms]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,31 +40,33 @@ jobs:
         run: |
           npx cap add android
           npx --yes @capacitor/assets@4 generate --android --iconBackgroundColor '#0B2033' --splashBackgroundColor '#0B2033'
-          # Camera (QR / barcode scanning) and location (attendance check-in)
-          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.READ_SMS" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />#' android/app/src/main/AndroidManifest.xml
-          # SMS reader (JazzCash / Easypaisa): our own small plugin, registered in MainActivity
+          python3 android-src/scripts/patch-manifest.py android/app/src/main/AndroidManifest.xml ${{ matrix.variant }}
           JAVA_DIR=android/app/src/main/java/com/bhulanerp/app
           rm -f $JAVA_DIR/MainActivity.*
-          cp android-src/*.java $JAVA_DIR/
+          cp android-src/MainActivity.java android-src/ShareInPlugin.java $JAVA_DIR/
+          if [ "${{ matrix.variant }}" = sms ]; then cp android-src/SmsReaderPlugin.java $JAVA_DIR/; fi
           npx cap sync android
       - name: Build APK
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk ../bhulan-erp.apk
+          if [ "${{ matrix.variant }}" = sms ]; then OUT=bhulan-erp-sms.apk; else OUT=bhulan-erp.apk; fi
+          cp app/build/outputs/apk/debug/app-debug.apk ../$OUT
+          echo "APK=$OUT" >> $GITHUB_ENV
       - uses: actions/upload-artifact@v4
         with:
-          name: bhulan-erp-apk
-          path: bhulan-erp.apk
+          name: ${{ env.APK }}
+          path: ${{ env.APK }}
       - name: Publish download link
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-latest
           name: Bhulan ERP Android app (latest)
           body: |
-            Install on Android: download bhulan-erp.apk on the phone, open it, and allow "Install unknown apps" when asked.
-            The app opens app.bhulanerp.com (sign in, or tap Try the demo).
-          files: bhulan-erp.apk
+            bhulan-erp.apk: the Bhulan ERP app for everyone. Download on the phone, open it, and allow "Install unknown apps" when asked.
+            bhulan-erp-sms.apk: only for shops that want JazzCash/Easypaisa SMS read automatically. Play Protect warns about it because it reads SMS: tap "More details" > "Install anyway".
+            Both open app.bhulanerp.com (sign in, or tap Try the demo).
+          files: ${{ env.APK }}
           make_latest: true
           prerelease: false

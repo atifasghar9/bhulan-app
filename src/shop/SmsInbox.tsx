@@ -35,6 +35,8 @@ export default function SmsInbox({ d, onDone }: { d: ShopData; onDone: () => voi
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
   const app = isApp()
+  // 'auto' = this phone's app can read SMS itself; 'share' = SMS are shared into the app or pasted.
+  const [mode, setMode] = useState<'auto' | 'share'>(app ? 'auto' : 'share')
   const markDone = (id: string) => setDone((x) => { const n = [...x.slice(-500), id]; try { localStorage.setItem(KEY, JSON.stringify(n)) } catch { /* full */ } return n })
 
   const readPhone = useCallback(async () => {
@@ -45,18 +47,29 @@ export default function SmsInbox({ d, onDone }: { d: ShopData; onDone: () => voi
       setMsgs((r.messages ?? []).map((m) => ({ id: 'sms-' + m.id, body: m.body, date: localIso(new Date(m.date)), draft: parseSms(m.body) })))
     } catch (e) {
       const t = errMsg(e)
-      setMsg(/not implemented|not available|unimplemented/i.test(t) ? tr('Update the Bhulan app to read SMS: download it again from the menu (Get the Android app).') : /denied|permission/i.test(t) ? tr('SMS permission was not given. Allow it in phone Settings > Apps > Bhulan ERP > Permissions > SMS.') : t)
+      if (/not implemented|not available|unimplemented/i.test(t)) { setMode('share'); setBusy(false); return }
+      setMsg(/denied|permission/i.test(t) ? tr('SMS permission was not given. Allow it in phone Settings > Apps > Bhulan ERP > Permissions > SMS.') : t)
     }
     setBusy(false)
   }, [])
   useEffect(() => { void readPhone() }, [readPhone])
 
-  const addPasted = () => {
-    const parts = splitPasted(paste)
-    if (!parts.length) return
-    setMsgs((m) => [...parts.map((body, i) => ({ id: `paste-${Date.now()}-${i}`, body, date: smsDate(body), draft: parseSms(body) })), ...m])
-    setPaste('')
-  }
+  // An SMS shared into the app (long-press > Share > Bhulan ERP) arrives here.
+  const addTexts = useCallback((text: string) => {
+    const parts = splitPasted(text)
+    if (parts.length) setMsgs((m) => [...parts.map((body, i) => ({ id: `share-${Date.now()}-${i}`, body, date: smsDate(body), draft: parseSms(body) })), ...m])
+  }, [])
+  useEffect(() => {
+    if (!isApp()) return
+    const take = async () => {
+      try { const r = await cap()!.nativePromise!('ShareIn', 'take') as { text?: string | null }; if (r?.text) addTexts(r.text) } catch { /* older app */ }
+    }
+    void take()
+    window.addEventListener('bhulanShare', take)
+    return () => window.removeEventListener('bhulanShare', take)
+  }, [addTexts])
+
+  const addPasted = () => { addTexts(paste); setPaste('') }
 
   const saved = (tid: string) => d.txns.some((x) => x.tid === tid)
   const open = msgs.filter((m) => !done.includes(m.id) && !(m.draft && saved(m.draft.tid)))
@@ -66,13 +79,14 @@ export default function SmsInbox({ d, onDone }: { d: ShopData; onDone: () => voi
     <section className="card sms-card">
       <div className="card-head">
         <h2>{tr('From SMS')}</h2>
-        {app ? <button type="button" className="btn btn-sm btn-ghost" disabled={busy} onClick={readPhone}>{busy ? tr('Reading…') : tr('Check SMS now')}</button> : <Badge>{tr('Paste')}</Badge>}
+        {mode === 'auto' ? <button type="button" className="btn btn-sm btn-ghost" disabled={busy} onClick={readPhone}>{busy ? tr('Reading…') : tr('Check SMS now')}</button> : <Badge>{tr('Paste')}</Badge>}
       </div>
       {msg && <Alert>{msg}</Alert>}
-      <p className="muted small">{app
+      <p className="muted small">{mode === 'auto'
         ? tr('JazzCash messages from the last 3 days. Check each one and press Save. A TID that is already saved is skipped.')
-        : tr('Copy a JazzCash SMS on the phone and paste it here. In the Android app this happens by itself.')}</p>
-      {!app && (
+        : app ? tr('In Messages, long-press a JazzCash SMS, tap Share, then Bhulan ERP. It shows up here to confirm. Or paste it below.')
+          : tr('Copy a JazzCash SMS on the phone and paste it here. In the Android app you can share it straight from Messages.')}</p>
+      {mode === 'share' && (
         <div className="stack-sm">
           <textarea rows={3} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={tr('Paste one or more SMS here')} />
           <button type="button" className="btn btn-sm btn-ghost" disabled={!paste.trim()} onClick={addPasted}>{tr('Read SMS')}</button>

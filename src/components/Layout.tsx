@@ -122,6 +122,16 @@ export default function Layout() {
   // Bhulan's own owner-panel visits are not counted as client usage.
   useActivityTracker(path.startsWith('/owner') ? undefined : api.activity, company.id, user.id, user.fullName ?? user.email, moduleName)
   const [more, setMore] = useState(false)
+  // A JazzCash SMS shared into the Android app opens the Easypaisa & JazzCash page.
+  useEffect(() => {
+    if (!shop) return
+    const go = () => nav('/shop/agent')
+    window.addEventListener('bhulanShare', go)
+    // Opened by a share while the app was closed: the text is waiting.
+    const c = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean; nativePromise?: (p: string, m: string) => Promise<unknown> } }).Capacitor
+    if (c?.isNativePlatform?.() && c.nativePromise) c.nativePromise('ShareIn', 'has').then((r) => { if ((r as { value?: boolean })?.value) go() }).catch(() => { /* older app */ })
+    return () => window.removeEventListener('bhulanShare', go)
+  }, [shop, nav])
 
   return (
     <div className="shell">
