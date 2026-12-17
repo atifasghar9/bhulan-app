@@ -901,3 +901,20 @@ input:focus, select:focus, textarea:focus { outline: 0; border-color: var(--gree
   .co-cell { text-align: left; }
 }
 .table td.num, .nowrap { white-space: nowrap; }
+
+/* Client logo: shown whole, never cropped; wide logos stay wide. Full company name under it. */
+.brand-client .brand-text strong { display: block; -webkit-line-clamp: unset; overflow: visible; }
+.brand-client.has-logo { flex-direction: column; align-items: stretch; gap: 10px; }
+.brand-client.has-logo img.co-logo { width: 100%; height: auto; max-height: 104px; object-fit: contain; padding: 10px 12px; border-radius: 14px; }
+.co-logo.sm { width: auto; max-width: 96px; height: 40px; object-fit: contain; }
+.topbar-logo .co-logo.sm { height: 38px; max-width: 120px; }
+.co-cell .co-logo.sm { max-width: 72px; height: 44px; }
+
+/* SMS drafts */
+.stack-sm { display: flex; flex-direction: column; gap: 8px; }
+.sms-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.sms-item { border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: linear-gradient(135deg, #fbfdfb, #f5f8f4); }
+.sms-item.unknown { background: #fffaf0; border-color: #f1dfb5; }
+.sms-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sms-amt { font: 800 17px Montserrat, sans-serif; margin-inline-start: 6px; }
+.sms-body { margin: 0; font-size: 12.5px; color: var(--muted); white-space: pre-wrap; }

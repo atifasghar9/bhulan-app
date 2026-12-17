@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, 'claude/**']
-    paths: ['capacitor.config.json', 'assets/**', '.github/workflows/android.yml', 'package.json']
+    paths: ['capacitor.config.json', 'assets/**', 'android-src/**', '.github/workflows/android.yml', 'package.json']
 
 permissions:
   contents: write
@@ -34,7 +34,11 @@ jobs:
           npx cap add android
           npx --yes @capacitor/assets@4 generate --android --iconBackgroundColor '#0B2033' --splashBackgroundColor '#0B2033'
           # Camera (QR / barcode scanning) and location (attendance check-in)
-          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />#' android/app/src/main/AndroidManifest.xml
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.READ_SMS" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />#' android/app/src/main/AndroidManifest.xml
+          # SMS reader (JazzCash / Easypaisa): our own small plugin, registered in MainActivity
+          JAVA_DIR=android/app/src/main/java/com/bhulanerp/app
+          rm -f $JAVA_DIR/MainActivity.*
+          cp android-src/*.java $JAVA_DIR/
           npx cap sync android
       - name: Build APK
         working-directory: android

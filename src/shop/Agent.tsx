@@ -6,6 +6,7 @@ import { Alert, ConfirmButton, Empty, Field, PageHead, Spinner } from '../compon
 import { tr } from '../i18n'
 import { ReceiptInput, ReceiptLink, saveReceipt } from '../components/Receipt'
 import { WalletSetup } from './Wallets'
+import SmsInbox from './SmsInbox'
 import { AGENT_KINDS, KIND_LABEL, agentDeltas, balance, cashWallet, isEWallet, loadShop, n0, signed, t, todayIso, totals, type ShopData, type TxnKind } from './data'
 
 /** Easypaisa / JazzCash agent work: cash in, cash out, send, receive, load, bills. */
@@ -24,7 +25,10 @@ export default function Agent() {
     <>
       <PageHead title="Easypaisa & JazzCash" sub={<>{day ? fmtDate(day) : tr('All dates')}: <strong>{n0(tt.agentCount)}</strong> {tr('transactions')} · {tr('fees')} <strong className="pos">{pkr(tt.fees)}</strong> · {tr('commission')} <strong className="pos">{pkr(tt.commission)}</strong></>} />
       <div className="grid-2 wide-right">
-        <NewTxn d={d} onDone={reload} />
+        <div className="stack">
+          <SmsInbox d={d} onDone={reload} />
+          <NewTxn d={d} onDone={reload} />
+        </div>
         <section className="card table-card">
           <div className="card-head pad">
             <h2>Transactions</h2>

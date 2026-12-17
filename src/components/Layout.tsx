@@ -126,7 +126,7 @@ export default function Layout() {
   return (
     <div className="shell">
       <aside className="sidebar">
-        <div className="brand brand-client">
+        <div className={'brand brand-client' + (company.logo ? ' has-logo' : '')}>
           <CompanyMark company={company} />
           <div className="brand-text"><strong>{company.name}</strong>{company.city && <span>{company.city}</span>}</div>
         </div>
