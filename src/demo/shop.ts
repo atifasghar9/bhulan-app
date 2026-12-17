@@ -2,12 +2,12 @@ import type { Company } from '../lib/types'
 import type { Row } from '../lib/tables'
 import { dayOf, int, pick, reseed, rnd, rows, staff, type P } from './kit'
 
-/** Demo: a mobile money agent + photocopy + accessories shop. Fictional names. */
+/** Demo: a mobile money agent + photocopy + accessories shop (Atif asked to show Naeem's shop name). */
 export function seedShop() {
   const cid = 'demo-shop'
-  const company: Company = { id: cid, name: 'Al-Habib Mobile & Photocopy', industry: 'Mobile money / digital shop', city: 'Sahiwal', phone: '+92 40 4220 000', address: 'Jinnah Road, Sahiwal', currency: 'PKR' }
-  const people: P[] = [['Habib Ullah', 'Rehmat Ali', 'Shop', 'Owner', 0], ['Faizan Ali', 'Habib Ullah', 'Shop', 'Counter Assistant', 28000]]
-  const employees = staff(cid, 'AHM', 'Sahiwal', people, 61)
+  const company: Company = { id: cid, name: 'Naeem Electronics and Digital Services', industry: 'Mobile money / digital shop', currency: 'PKR' }
+  const people: P[] = []
+  const employees = staff(cid, 'NED', '', people, 61)
   reseed(67)
   const { id, C } = rows(cid, 'sh')
   const days = 45
