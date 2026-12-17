@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { errMsg, fmtDate, pkr } from '../lib/format'
 import { useCompany } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
@@ -57,7 +58,9 @@ export default function ShopSales() {
 function NewSale({ d, onDone }: { d: ShopData; onDone: () => void }) {
   const { company } = useCompany()
   const act = d.wallets.filter((w) => w.active)
-  const blank = { category: SALE_CATS[0], item: '', qty: 1 as number | '', amount: '' as number | '', cost: '' as number | '', wallet_id: cashWallet(d)?.id ?? act[0]?.id ?? '', date: todayIso(), note: '' }
+  const [params] = useSearchParams()
+  const cat0 = SALE_CATS.find((c) => c === params.get('cat')) ?? SALE_CATS[0]
+  const blank = { category: cat0, item: '', qty: 1 as number | '', amount: '' as number | '', cost: '' as number | '', wallet_id: cashWallet(d)?.id ?? act[0]?.id ?? '', date: todayIso(), note: '' }
   const [f, setF] = useState(blank)
   const [msg, setMsg] = useState('')
   const [ok, setOk] = useState('')

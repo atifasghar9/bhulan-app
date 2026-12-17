@@ -61,8 +61,8 @@ export default function Loans() {
               <strong>{periodLabel(period, at)}</strong>
               <button type="button" className="btn btn-sm btn-ghost" onClick={() => setAt(shiftPeriod(period, at, 1))} disabled={to >= todayIso()} aria-label="Next">›</button>
             </div>
-            <div className="money-row"><span>{tr('Given (diye)')}</span><strong className="neg">{pkr(gave)}</strong></div>
-            <div className="money-row"><span>{tr('Received (liye)')}</span><strong className="pos">{pkr(got)}</strong></div>
+            <div className="money-row"><span>{tr('Udhar diya')}</span><strong className="neg">{pkr(gave)}</strong></div>
+            <div className="money-row"><span>{tr('Udhar liya')}</span><strong className="pos">{pkr(got)}</strong></div>
             <div className="money-row total"><span>{tr('Entries')}</span><strong>{inPeriod.length}</strong></div>
           </section>
         </div>
@@ -184,8 +184,8 @@ function NewLoan({ d, onDone, defaultParty }: { d: ShopData; onDone: () => void;
       {ok && <Alert kind="ok">{ok}</Alert>}
       <form onSubmit={save} className="stack">
         <div className="seg seg-2">
-          <button type="button" className={f.direction === 'gave' ? 'on' : ''} onClick={() => setF({ ...f, direction: 'gave' })}>{tr('I gave (diye)')}</button>
-          <button type="button" className={f.direction === 'got' ? 'on' : ''} onClick={() => setF({ ...f, direction: 'got' })}>{tr('I got (liye)')}</button>
+          <button type="button" className={f.direction === 'gave' ? 'on' : ''} onClick={() => setF({ ...f, direction: 'gave' })}>{tr('Udhar diya')}</button>
+          <button type="button" className={f.direction === 'got' ? 'on' : ''} onClick={() => setF({ ...f, direction: 'got' })}>{tr('Udhar liya')}</button>
         </div>
         <p className="muted small">{f.direction === 'gave' ? tr('Money left the shop: you lent it, or paid back money you borrowed.') : tr('Money came in: they paid you back, or you borrowed it.')}</p>
         <div className="form-grid tight">

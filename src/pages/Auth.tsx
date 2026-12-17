@@ -1,4 +1,4 @@
-import { LangSwitch } from '../components/Layout'
+import { LangSwitch, PoweredBy } from '../components/Layout'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api, exitDemo, liveAvailable, startDemo } from '../lib/api'
@@ -28,6 +28,7 @@ function AuthCard({ title, sub, children }: { title: string; sub?: string; child
           </Alert>
         )}
         {children}
+        <PoweredBy />
       </div>
     </div>
   )

@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { errMsg, fmtDate, pkr } from '../lib/format'
 import { useCompany } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
-import { Alert, ConfirmButton, Empty, Field, PageHead, Spinner } from '../components/ui'
+import { Alert, ConfirmButton, Empty, PageHead, Spinner } from '../components/ui'
 import { tr } from '../i18n'
 import { ReceiptInput, ReceiptLink, saveReceipt } from '../components/Receipt'
 import { WalletSetup } from './Wallets'
 import SmsInbox from './SmsInbox'
+import { GIcon, type Tone } from './ui'
 import { AGENT_KINDS, KIND_LABEL, agentDeltas, balance, cashWallet, isEWallet, loadShop, n0, signed, t, todayIso, totals, type ShopData, type TxnKind } from './data'
 
 /** Easypaisa / JazzCash agent work: cash in, cash out, send, receive, load, bills. */
@@ -26,8 +28,8 @@ export default function Agent() {
       <PageHead title="Easypaisa & JazzCash" sub={<>{day ? fmtDate(day) : tr('All dates')}: <strong>{n0(tt.agentCount)}</strong> {tr('transactions')} · {tr('fees')} <strong className="pos">{pkr(tt.fees)}</strong> · {tr('commission')} <strong className="pos">{pkr(tt.commission)}</strong></>} />
       <div className="grid-2 wide-right">
         <div className="stack">
-          <SmsInbox d={d} onDone={reload} />
           <NewTxn d={d} onDone={reload} />
+          <SmsInbox d={d} onDone={reload} />
         </div>
         <section className="card table-card">
           <div className="card-head pad">
@@ -59,11 +61,23 @@ export default function Agent() {
   )
 }
 
+const TILES: { kind: TxnKind; label: string; icon: string; tone: Tone }[] = [
+  { kind: 'cash_in', label: 'Cash in', icon: 'in', tone: 'ep' },
+  { kind: 'cash_out', label: 'Cash out', icon: 'out', tone: 'acc' },
+  { kind: 'send', label: 'Send', icon: 'send', tone: 'pc' },
+  { kind: 'receive', label: 'Receive', icon: 'receive', tone: 'loan' },
+  { kind: 'load', label: 'Load', icon: 'phone', tone: 'jc' },
+  { kind: 'bill', label: 'Bill', icon: 'bill', tone: 'exp' },
+]
+const QUICK = [1000, 2000, 5000, 10000]
+
 function NewTxn({ d, onDone }: { d: ShopData; onDone: () => void }) {
   const { company } = useCompany()
+  const [params] = useSearchParams()
   const ewallets = d.wallets.filter((w) => w.active && isEWallet(w))
   const cash = cashWallet(d)
-  const blank = { kind: 'cash_out' as TxnKind, wallet_id: ewallets[0]?.id ?? '', amount: '' as number | '', fee: '' as number | '', commission: '' as number | '', tid: '', customer: '', note: '', date: todayIso() }
+  const first = ewallets.find((w) => w.id === params.get('w'))?.id ?? ewallets[0]?.id ?? ''
+  const blank = { kind: 'cash_in' as TxnKind, wallet_id: first, amount: '' as number | '', fee: '' as number | '', commission: '' as number | '', tid: '', customer: '', note: '', date: todayIso() }
   const [f, setF] = useState(blank)
   const [msg, setMsg] = useState('')
   const [ok, setOk] = useState('')
@@ -94,32 +108,45 @@ function NewTxn({ d, onDone }: { d: ShopData; onDone: () => void }) {
   }
   if (!ewallets.length) return <section className="card"><Empty title="No Easypaisa or JazzCash wallet">{tr('Add one on the Wallets page.')}</Empty></section>
   return (
-    <section className="card">
-      <h2>New entry</h2>
+    <section className="card sh-entry">
+      <div className="sh-entry-head">
+        <h2>New entry</h2>
+        <div className="sh-seg" role="group" aria-label={tr('Wallet')}>{ewallets.map((x) => <button type="button" key={x.id} className={f.wallet_id === x.id ? 'on' : ''} onClick={() => setF({ ...f, wallet_id: x.id })}>{x.name}</button>)}</div>
+      </div>
       {msg && <Alert>{msg}</Alert>}
       {ok && <Alert kind="ok">{ok}</Alert>}
       <form onSubmit={save} className="stack">
-        <div className="seg wrap">{ewallets.map((x) => <button type="button" key={x.id} className={f.wallet_id === x.id ? 'on' : ''} onClick={() => setF({ ...f, wallet_id: x.id })}>{x.name}</button>)}</div>
-        <div className="seg wrap">{AGENT_KINDS.map((k) => <button type="button" key={k.value} className={f.kind === k.value ? 'on' : ''} onClick={() => setF({ ...f, kind: k.value })}>{k.label}</button>)}</div>
-        <p className="muted small">{tr(kind.hint)}</p>
-        <div className="form-grid tight">
-          <Field label="Amount (PKR)"><input type="number" min={1} step="0.01" required autoFocus value={f.amount} onChange={num('amount')} /></Field>
-          {kind.dir !== 'none' && <>
-            <Field label="Fee from customer" hint="Cash you charged"><input type="number" min={0} step="0.01" value={f.fee} onChange={num('fee')} /></Field>
-            <Field label="Commission" hint="From Easypaisa/JazzCash"><input type="number" min={0} step="0.01" value={f.commission} onChange={num('commission')} /></Field>
-          </>}
-          <Field label="TID (transaction ID)" hint="Stops double entry"><input value={f.tid} onChange={(e) => setF({ ...f, tid: e.target.value })} inputMode="numeric" /></Field>
-          {kind.dir !== 'none' && <Field label="Customer" hint="Optional"><input value={f.customer} onChange={(e) => setF({ ...f, customer: e.target.value })} placeholder="Name or mobile" /></Field>}
-          <Field label="Date"><input type="date" required value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>
+        <div className="sh-types">
+          {TILES.map((k) => <button type="button" key={k.kind} className={'sh-type' + (f.kind === k.kind ? ' on' : '')} aria-pressed={f.kind === k.kind} onClick={() => setF({ ...f, kind: k.kind })}><GIcon name={k.icon} tone={k.tone} size={36} />{tr(k.label)}</button>)}
         </div>
-        {amt > 0 && (
-          <div className="effect">
-            <div className="money-row"><span>{w?.name}</span><strong className={eff.wallet >= 0 ? 'pos' : 'neg'}>{signed(eff.wallet)} <span className="muted small">→ {pkr(balance(d, w!) + eff.wallet)}</span></strong></div>
-            {kind.dir !== 'none' && cash && <div className="money-row"><span>{cash.name}</span><strong className={eff.cash >= 0 ? 'pos' : 'neg'}>{signed(eff.cash)} <span className="muted small">→ {pkr(balance(d, cash) + eff.cash)}</span></strong></div>}
-          </div>
-        )}
+        <div className="sh-hint">
+          <span className="muted small">{tr(kind.hint)}</span>
+          <button type="button" className={'link-btn small' + (f.kind === 'commission_payout' ? ' on' : '')} onClick={() => setF({ ...f, kind: 'commission_payout' })}>{tr('Commission credited')}</button>
+        </div>
+        <div className="sh-amount">
+          <div className="sh-amount-top"><label htmlFor="sh-amt">{tr('Amount')}</label>{w && <span>{w.name} {tr('balance')} {pkr(balance(d, w))}</span>}</div>
+          <div className="sh-amount-input"><span>Rs</span><input id="sh-amt" type="number" min={1} step="0.01" required inputMode="decimal" placeholder="0" value={f.amount} onChange={num('amount')} /></div>
+          <div className="sh-quick">{QUICK.map((q) => <button type="button" key={q} onClick={() => setF({ ...f, amount: q })}>{q.toLocaleString('en-US')}</button>)}</div>
+        </div>
+        <div className="sh-rows">
+          {kind.dir !== 'none' && <>
+            <label className="sh-row"><GIcon name="plus" tone="ep" size={34} /><span>{tr('Fee from customer')}</span><input type="number" min={0} step="0.01" inputMode="decimal" placeholder="Rs 0" value={f.fee} onChange={num('fee')} /></label>
+            <label className="sh-row"><GIcon name="chart" tone="acc" size={34} /><span>{tr('Commission')}</span><input type="number" min={0} step="0.01" inputMode="decimal" placeholder="Rs 0" value={f.commission} onChange={num('commission')} /></label>
+            <label className="sh-row"><GIcon name="user" tone="pc" size={34} /><span>{tr('Customer')}</span><input value={f.customer} onChange={(e) => setF({ ...f, customer: e.target.value })} placeholder={tr('Optional')} /></label>
+          </>}
+          <label className="sh-row"><GIcon name="hash" tone="exp" size={34} /><span>{tr('TID (transaction ID)')}</span><input value={f.tid} onChange={(e) => setF({ ...f, tid: e.target.value })} inputMode="numeric" placeholder={tr('From SMS')} /></label>
+          <label className="sh-row"><GIcon name="cal" tone="loan" size={34} /><span>{tr('Date')}</span><input type="date" required value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>
+        </div>
         <ReceiptInput value={receipt} onChange={setReceipt} />
-        <button className="btn btn-primary btn-block">Save</button>
+        <div className="sh-savebar">
+          <div className="sh-effect">
+            {amt > 0 ? <>
+              <span>{w?.name} <b className={eff.wallet >= 0 ? 'pos' : 'neg'}>{signed(eff.wallet)}</b></span>
+              {kind.dir !== 'none' && cash && <span>{cash.name} <b className={eff.cash >= 0 ? 'pos' : 'neg'}>{signed(eff.cash)}</b></span>}
+            </> : <span className="muted">{tr('Type the amount')}</span>}
+          </div>
+          <button className="btn btn-primary sh-save">Save</button>
+        </div>
       </form>
     </section>
   )

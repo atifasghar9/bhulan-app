@@ -10,6 +10,7 @@
     "typecheck": "tsc -b"
   },
   "dependencies": {
+    "@capgo/capacitor-native-biometric": "^9.0.1",
     "@supabase/supabase-js": "^2.120.0",
     "jsqr": "^1.4.0",
     "qrcode-generator": "^2.0.4",
