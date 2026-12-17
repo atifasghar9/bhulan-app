@@ -785,7 +785,7 @@ h2 { font-size: 15.5px; }
 .side-nav a.active svg { opacity: 1; }
 
 /* Top bar */
-.topbar { background: rgba(255, 255, 255, .82); backdrop-filter: saturate(1.4) blur(10px); -webkit-backdrop-filter: saturate(1.4) blur(10px); height: 60px; }
+.topbar { background: rgba(255, 255, 255, .97); backdrop-filter: saturate(1.4) blur(10px); -webkit-backdrop-filter: saturate(1.4) blur(10px); height: 60px; }
 .topbar-logo { height: auto; }
 .topbar-company { color: var(--navy); }
 
