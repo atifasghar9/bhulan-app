@@ -6,6 +6,8 @@ import { useLoad } from '../lib/useLoad'
 import { Alert, PageHead, Spinner } from '../components/ui'
 import { BarList, ChartCard, ColumnChart, Donut, dayLabel, rsShort } from '../components/charts'
 import { WalletSetup } from './Wallets'
+import { PoweredBy } from '../components/Layout'
+import { GIcon, MiniBars, Sparkline, type Tone } from './ui'
 import { addDays, balance, cashWallet, isEWallet, loadShop, monthStart, n0, todayIso, totals } from './data'
 
 export default function ShopDashboard() {
@@ -47,18 +49,49 @@ export default function ShopDashboard() {
   const cats = [...new Set(d.sales.filter((s) => s.date >= month).map((s) => s.category))]
   const catRows = cats.map((c) => ({ key: c, label: c, value: d.sales.filter((s) => s.date >= month && s.category === c).reduce((s, x) => s + Number(x.amount) - Number(x.cost), 0) })).sort((a, b) => b.value - a.value)
 
+  const week = days.slice(-7)
+  const weekSaved = week.map((day) => Math.max(0, totals(d, day, day).saved))
+  const weekEarned = week.map((day) => { const x = totals(d, day, day); return x.fees + x.commission })
+  const weekCount = week.map((day) => totals(d, day, day).agentCount)
+  const allMoney = wallets.reduce((s, x) => s + Math.max(0, x.bal), 0)
+  const wid = (re: RegExp) => d.wallets.find((w) => w.active && isEWallet(w) && re.test(w.name))?.id
+  const ep = wid(/easy/i), jc = wid(/jazz/i)
+  const tiles: { to: string; label: string; icon: string; tone: Tone }[] = [
+    { to: '/shop/agent' + (ep ? '?w=' + ep : ''), label: 'Easypaisa', icon: 'swap', tone: 'ep' },
+    { to: '/shop/agent' + (jc ? '?w=' + jc : ''), label: 'JazzCash', icon: 'swap', tone: 'jc' },
+    { to: '/shop/sales?cat=Photocopy', label: 'Photocopy', icon: 'print', tone: 'pc' },
+    { to: '/shop/sales?cat=Accessories', label: 'Accessories', icon: 'phone', tone: 'acc' },
+    { to: '/shop/expenses', label: 'Expense', icon: 'bill', tone: 'exp' },
+    { to: '/shop/loans', label: 'Loans', icon: 'hand', tone: 'loan' },
+  ]
+
   return (
     <>
-      {head}
-      <div className="kpis">
-        <Link to="/shop/savings" className={'kpi' + (td.saved < 0 ? ' kpi-red' : '')}><span className="kpi-label">Saved today</span><span className="kpi-value kpi-money">{pkr(td.saved)}</span><span className="kpi-foot">{tr('Income')} {pkr(td.income)} · {tr('spent')} {pkr(td.spent)}</span></Link>
-        <Link to="/shop/agent" className="kpi"><span className="kpi-label">Fees & commission today</span><span className="kpi-value kpi-money">{pkr(td.fees + td.commission)}</span><span className="kpi-foot">{td.agentCount} {tr('Easypaisa/JazzCash transactions')}</span></Link>
-        <Link to="/shop/cash" className={'kpi' + (closedToday ? '' : ' kpi-amber')}><span className="kpi-label">Cash in drawer</span><span className="kpi-value kpi-money">{pkr(cashBal)}</span><span className="kpi-foot">{closedToday ? tr('Cash checked today') : tr('Cash not checked yet today')}</span></Link>
-        <Link to="/shop/wallets" className={'kpi' + (low.length ? ' kpi-red' : '')}><span className="kpi-label">E-money float</span><span className="kpi-value kpi-money">{pkr(eFloat)}</span><span className="kpi-foot">{low.length ? `${low.length} ${tr('wallet(s) low')}` : tr('All wallets OK')}</span></Link>
+      <section className="sh-hero">
+        <div className="sh-hero-text">
+          <span className="sh-hello">{greet(user.fullName)}</span>
+          <span className="sh-label">{tr('Saved today')}</span>
+          <strong className={'sh-big' + (td.saved < 0 ? ' neg' : '')}>{pkr(td.saved)}</strong>
+          <span className="sh-sub">{tr('Income')} <b>{pkr(td.income)}</b> · {tr('Spent')} <b>{pkr(td.spent)}</b></span>
+        </div>
+        <div className="sh-hero-side">
+          <Sparkline values={weekSaved} label={tr('Saved per day')} />
+          <Link to="/shop/cash" className={'sh-pill' + (closedToday ? '' : ' warn')}>{tr('Cash in drawer')} {pkr(cashBal)} · {closedToday ? '✓' : tr('not checked')}</Link>
+        </div>
+      </section>
+      <section className="card sh-float">
+        <div className="card-head"><h2>Money in wallets</h2><Link to="/shop/wallets" className="small">{pkr(allMoney)} ›</Link></div>
+        <Donut rows={wallets.map((x) => ({ key: x.w.id, label: x.w.name, value: Math.max(0, x.bal) }))} fmt={rsShort} label="Money in wallets" />
+      </section>
+      <div className="sh-kpis">
+        <Link to="/shop/agent" className="card sh-kpi"><span className="sh-kpi-label">{tr('Fees & commission today')}</span><strong>{pkr(td.fees + td.commission)}</strong><MiniBars values={weekEarned} color="#0d8b7a" /><span className="sh-kpi-foot pos">{tr('Last 7 days')}</span></Link>
+        <Link to="/shop/agent" className="card sh-kpi"><span className="sh-kpi-label">{tr('Transactions today')}</span><strong>{n0(td.agentCount)}</strong><MiniBars values={weekCount} color="#3b6fd8" /><span className="sh-kpi-foot blue">{tr('E-money float')} {pkr(eFloat)}</span></Link>
+      </div>
+      <div className="sh-tiles">
+        {tiles.map((x) => <Link key={x.label} to={x.to} className="card sh-tile"><GIcon name={x.icon} tone={x.tone} /><b>{tr(x.label)}</b></Link>)}
       </div>
       {low.length > 0 && <Alert><strong>{tr('Low balance:')}</strong> {low.map((x) => `${x.w.name} ${pkr(x.bal)}`).join(', ')}. {tr('Top up the float so you don’t have to turn customers away.')} <Link to="/shop/wallets">{tr('Wallets')}</Link></Alert>}
-      <div className="chart-row chart-row-3">
-        <ChartCard title="Money in wallets" sub={tr('Cash drawer, Easypaisa, JazzCash and bank right now')} to="/shop/wallets" link="Wallets"><Donut rows={wallets.map((x) => ({ key: x.w.id, label: x.w.name, value: Math.max(0, x.bal) }))} fmt={rsShort} label="Money in wallets" /></ChartCard>
+      <div className="grid-2">
         <ChartCard title="Income this month" sub={tr('Fees, commission and profit on sales')} to="/shop/savings" link="Savings"><Donut rows={incomeRows} fmt={rsShort} label="Income this month" /></ChartCard>
         <ChartCard title="Spending this month" sub={tr('Shop and home expenses by type')} to="/shop/expenses" link="Expenses"><Donut rows={topExp} fmt={rsShort} label="Spending this month" /></ChartCard>
       </div>
@@ -79,6 +112,7 @@ export default function ShopDashboard() {
         <ChartCard title="Profit by sales category" sub={tr('This month. Photocopy and printing profit')+': '+pkr(mo.photocopyProfit)} to="/shop/sales" link="Sales"><Donut rows={catRows} fmt={rsShort} label="Profit by sales category" /></ChartCard>
         <ChartCard title="Fees & commission this month" to="/shop/agent" link="Transactions"><BarList rows={feeRows} fmt={rsShort} /></ChartCard>
       </div>
+      <PoweredBy />
     </>
   )
 }

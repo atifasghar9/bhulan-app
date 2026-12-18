@@ -11,6 +11,7 @@ import { verticalOf } from '../verticals'
 import { useActivityTracker } from '../lib/activity'
 
 import { Icon } from './icons'
+import AppLock, { lockEnabled, lockSupported, setLockEnabled } from './AppLock'
 
 function Svg({ d }: { d: string }) {
   return <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden><path d={d} fill="currentColor" /></svg>
@@ -122,6 +123,7 @@ export default function Layout() {
   // Bhulan's own owner-panel visits are not counted as client usage.
   useActivityTracker(path.startsWith('/owner') ? undefined : api.activity, company.id, user.id, user.fullName ?? user.email, moduleName)
   const [more, setMore] = useState(false)
+  const [lockOn, setLockOn] = useState(lockEnabled)
   // A JazzCash SMS shared into the Android app opens the Easypaisa & JazzCash page.
   useEffect(() => {
     if (!shop) return
@@ -132,9 +134,14 @@ export default function Layout() {
     if (c?.isNativePlatform?.() && c.nativePromise) c.nativePromise('ShareIn', 'has').then((r) => { if ((r as { value?: boolean })?.value) go() }).catch(() => { /* older app */ })
     return () => window.removeEventListener('bhulanShare', go)
   }, [shop, nav])
+  // The shop's phone header is teal, so the Android status bar uses light icons there.
+  useEffect(() => {
+    const c = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean; nativePromise?: (p: string, m: string, o?: object) => Promise<unknown> } }).Capacitor
+    if (c?.isNativePlatform?.() && c.nativePromise) c.nativePromise('SystemBars', 'setStyle', { style: shop ? 'DARK' : 'LIGHT', bar: 'StatusBar' }).catch(() => { /* older app */ })
+  }, [shop])
 
   return (
-    <div className="shell">
+    <div className={'shell' + (shop ? ' shop' : '')}>
       <aside className="sidebar">
         <div className={'brand brand-client' + (company.logo ? ' has-logo' : '')}>
           <CompanyMark company={company} />
@@ -167,6 +174,7 @@ export default function Layout() {
             {liveAvailable && <button className="link-light" onClick={exitDemo}>Exit demo</button>}
           </div>
         )}
+        <PoweredBy dark />
       </aside>
 
       <div className="main">
@@ -186,6 +194,7 @@ export default function Layout() {
                   <span className="muted">{roleLabel} at {company.name}</span>
                 </div>
                 <a className="menu-link" href={APK_URL} target="_blank" rel="noreferrer">Get the Android app</a>
+                {lockSupported() && <button onClick={() => { setLockEnabled(!lockOn); setLockOn(!lockOn) }}>{tr('Fingerprint lock')}: {lockOn ? tr('On') : tr('Off')}</button>}
                 <button onClick={() => { setMenu(false); nav('/reset-password') }}>Change password</button>
                 <button onClick={() => api.signOut()}>Sign out</button>
               </div>
@@ -214,6 +223,7 @@ export default function Layout() {
           <button className={more ? 'active' : ''} onClick={() => setMore((m) => !m)}><Svg d={Icon.grid} /> <span>More</span></button>
         )}
       </nav>
+      <AppLock company={company} />
       {more && (
         <div className="more-sheet" onClick={() => setMore(false)}>
           <div className="more-panel" onClick={(e) => e.stopPropagation()}>
@@ -226,6 +236,7 @@ export default function Layout() {
               <NavLink key={l.to} to={l.to} onClick={() => setMore(false)}><Svg d={l.icon} /> {l.label}</NavLink>
             ))}
             {api.mode === 'demo' && <button className="btn btn-ghost btn-sm" onClick={() => { resetDemo(); location.reload() }}>Reset demo data</button>}
+            <PoweredBy />
           </div>
         </div>
       )}
@@ -249,4 +260,13 @@ export function CompanyMark({ company, small }: { company: { name: string; logo?
   return company.logo
     ? <img className={'co-logo' + (small ? ' sm' : '')} src={company.logo} alt={company.name} />
     : <span className={'co-mono' + (small ? ' sm' : '')} aria-hidden>{initials(company.name)}</span>
+}
+
+/** "Powered by Bhulan ERP" with the dolphin mark, inside every client's app. */
+export function PoweredBy({ dark }: { dark?: boolean }) {
+  return (
+    <a className={'powered' + (dark ? ' dark' : '')} href="https://bhulanerp.com" target="_blank" rel="noreferrer" translate="no">
+      <img src="./favicon.png" alt="" width="18" height="18" /> <span>Powered by <b>Bhulan ERP</b></span>
+    </a>
+  )
 }
