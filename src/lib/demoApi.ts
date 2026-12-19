@@ -7,6 +7,7 @@ import { seedShop } from '../demo/shop'
 import { seedManufacturing } from '../demo/manufacturing'
 import { seedHospitality } from '../demo/hospitality'
 import { seedManpower } from '../demo/manpower'
+import { seedTravel } from '../demo/travel'
 import { seedCrm } from '../demo/crm'
 import { seedConstruction } from '../demo/construction'
 import { seedPoultry } from './demoPoultry'
@@ -26,7 +27,7 @@ interface Db {
   tables: Record<string, Row[]>
 }
 
-const KEY = 'bhulan-demo-v15'
+const KEY = 'bhulan-demo-v16'
 const DEMO_USER: AppUser = { id: 'demo-user', email: 'demo@bhulanerp.com', fullName: 'Kamran Ahmed' }
 
 export const uid = () =>
@@ -80,7 +81,7 @@ function seed(): Db {
     }
   })
   const school = seedSchool(DEMO_USER)
-  const extra = [seedRetail(), seedConstruction(), seedManufacturing(), seedHospitality(), seedManpower(), seedShop()]
+  const extra = [seedRetail(), seedConstruction(), seedManufacturing(), seedHospitality(), seedManpower(), seedTravel(), seedShop()]
   const owner = (c: Company) => ({ company_id: c.id, user_id: DEMO_USER.id, role: 'owner' as const, full_name: DEMO_USER.fullName, email: DEMO_USER.email })
   return {
     user: null,

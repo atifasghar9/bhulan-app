@@ -41,6 +41,8 @@ export const UNIQUE: Record<string, string[][]> = {
   shop_parties: [['name']],
   shop_txns: [['tid']],
   shop_day_close: [['wallet_id', 'date']],
+  trv_bookings: [['ref_no']],
+  trv_payments: [['receipt_no']],
 }
 
 export function matches(r: Record<string, unknown>, q?: Query): boolean {

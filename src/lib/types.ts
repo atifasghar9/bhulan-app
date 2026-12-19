@@ -118,6 +118,7 @@ export const INDUSTRIES = [
   'School / education',
   'Hotel / restaurant',
   'Manpower / facilities',
+  'Travel agency',
   'Other',
 ]
 
