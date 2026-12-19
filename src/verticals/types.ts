@@ -6,6 +6,8 @@ export interface Vertical {
   id: string
   name: string
   match: RegExp                       // matches company.industry
+  /** Connected to the live database (has its own migration), not demo-only. */
+  live?: boolean
   nav: VNav[]
   Dashboard: ComponentType
   routes: { path: string; element: ComponentType }[]

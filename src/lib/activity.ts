@@ -68,6 +68,7 @@ function seed(companies: { id: string; name: string; industry?: string | null }[
     Construction: ['Projects & sites', 'Labour attendance', 'Labour attendance', 'Materials in / out', 'Subcontractors', 'Client bills (IPC)', 'Site expenses'],
     Manufacturing: ['Production board', 'Production orders', 'Raw materials', 'Finished goods', 'Sales orders', 'Machines'],
     'Hotel / restaurant': ['Room board', 'Room board', 'Bookings', 'Restaurant bill', 'Restaurant bills', 'Menu'],
+    'Travel agency': ['Bookings & tickets', 'Bookings & tickets', 'Customers', 'Payments received', 'Visa tracking', 'Suppliers'],
     'Manpower / security': ['Deployment & billing', 'Guards & workers', 'Sites / posts', 'Client invoices'],
   }
   const general = ['Dashboard', 'Employees', 'Staff attendance', 'Customers (CRM)', 'Tasks', 'Expenses', 'Payroll', 'Loans & advances']
